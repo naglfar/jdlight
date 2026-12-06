@@ -40,8 +40,9 @@ A compiled binary freezes the plugin state; JDownloader's strength is daily plug
       (see `tools/convert_templates.py --report`).
 - [ ] Katfile: live link check works and the free flow produced a real download URL; a full download is
       still untested (free links are single-use and the IP is blocked ~2 h after a link was generated).
-- [ ] Rapidgator: live flow verified up to the Turnstile captcha; solving it in the QtWebEngine dialog and the
-      final download are untested. Accounts/API v2 not ported.
+- [x] Rapidgator: free download verified end-to-end in the GUI (Turnstile solved in the QtWebEngine dialog,
+      157 MiB zip complete and intact).
+- [ ] Rapidgator: accounts / API v2 not ported.
 - [ ] Test rapidshare.io with a real link (so far only offline detection was checked live).
 - [ ] YetiShare: language-key based error detection (`getErrorKeyFromErrorMessage`) not ported.
 - [ ] Not ported yet: accounts/premium, XFS API mode, official video download, HLS,

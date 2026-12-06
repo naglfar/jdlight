@@ -7,7 +7,7 @@ import re
 import threading
 from typing import List
 
-from PySide6.QtCore import QModelIndex, QSortFilterProxyModel, Qt, QTimer, QUrl
+from PySide6.QtCore import QEvent, QModelIndex, QSortFilterProxyModel, Qt, QTimer, QUrl
 from PySide6.QtGui import QAction, QDesktopServices, QGuiApplication, QKeySequence
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QDialog, QDialogButtonBox, QFileDialog,
                                QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMainWindow, QMenu,
@@ -19,6 +19,7 @@ from ..core.controller import DownloadController, DownloadItem, State
 from ..core.linkgrabber import CheckState, CrawledLink, LinkGrabber, guess_package_name
 from ..core.settings import Settings
 from ..runtime.link import FilePackage
+from . import icons
 from .captcha import QtCaptchaSolver
 from .models import DownloadTableModel, LinkGrabberModel, format_speed
 
@@ -264,20 +265,21 @@ class MainWindow(QMainWindow):
         tb.setMovable(False)
         tb.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
         self.addToolBar(tb)
-        style = self.style()
+        self._icon_actions = {}
 
-        def action(text, icon, slot, shortcut=None):
-            a = QAction(style.standardIcon(icon), text, self)
+        def action(text, icon_key, slot, shortcut=None):
+            a = QAction(text, self)
             a.triggered.connect(slot)
             if shortcut:
                 a.setShortcut(QKeySequence(shortcut))
             tb.addAction(a)
+            self._icon_actions[icon_key] = a
             return a
 
-        action("Add links", QStyle.SP_FileDialogNewFolder, self.add_links_dialog, "Ctrl+L")
-        action("Start", QStyle.SP_MediaPlay, self.controller.start_all)
-        action("Stop", QStyle.SP_MediaStop, self.controller.stop_all)
-        action("Remove finished", QStyle.SP_DialogResetButton, self.controller.remove_finished)
+        action("Add links", "add", self.add_links_dialog, "Ctrl+L")
+        action("Start", "start", self.controller.start_all)
+        action("Stop", "stop", self.controller.stop_all)
+        action("Remove finished", "remove_finished", self.controller.remove_finished)
         tb.addSeparator()
         tb.addWidget(QLabel(" Limit: "))
         self.limit_box = QSpinBox(minimum=0, maximum=10_000_000, value=settings.speed_limit_kib, suffix=" KiB/s")
@@ -286,7 +288,8 @@ class MainWindow(QMainWindow):
         self.limit_box.valueChanged.connect(self._limit_changed)
         tb.addWidget(self.limit_box)
         tb.addSeparator()
-        action("Settings", QStyle.SP_FileDialogDetailedView, self.settings_dialog)
+        action("Settings", "settings", self.settings_dialog)
+        self._apply_icons()
         paste = QAction(self)
         paste.setShortcut(QKeySequence.Paste)
         paste.triggered.connect(self._paste)
@@ -421,6 +424,20 @@ class MainWindow(QMainWindow):
             self.limit_box.setValue(self.settings.speed_limit_kib)
             self.limit_box.blockSignals(False)
             self.settings.save()
+
+    def _apply_icons(self) -> None:
+        if not getattr(self, "_icon_actions", None):
+            return
+        palette = QApplication.palette()
+        icons.sync_icon_theme(palette)
+        for key, act in self._icon_actions.items():
+            act.setIcon(icons.icon(key, palette))
+
+    def changeEvent(self, event) -> None:
+        # follow light/dark switches of the desktop at runtime
+        if event.type() in (QEvent.ApplicationPaletteChange, QEvent.PaletteChange, QEvent.ThemeChange):
+            self._apply_icons()
+        super().changeEvent(event)
 
     def closeEvent(self, event) -> None:
         self.statusBar().showMessage("Shutting down …")
