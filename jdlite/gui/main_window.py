@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import os
+import re
 import threading
 from typing import List
 
 from PySide6.QtCore import QModelIndex, QSortFilterProxyModel, Qt, QTimer, QUrl
 from PySide6.QtGui import QAction, QDesktopServices, QGuiApplication, QKeySequence
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QDialog, QDialogButtonBox, QFileDialog,
-                               QFormLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMainWindow, QMenu,
+                               QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMainWindow, QMenu,
                                QMessageBox, QPlainTextEdit, QPushButton, QSpinBox, QStyle,
                                QStyledItemDelegate, QStyleOptionProgressBar, QTableView, QTabWidget, QToolBar,
                                QVBoxLayout, QWidget)
@@ -80,15 +81,59 @@ class SettingsDialog(QDialog):
         self.clipboard = QCheckBox("Monitor clipboard")
         self.clipboard.setChecked(settings.clipboard_monitor)
         form.addRow(self.clipboard)
+
+        proxy_box = QGroupBox("Proxy")
+        proxy_form = QFormLayout(proxy_box)
+        self.proxy_edit = QLineEdit(settings.proxy)
+        self.proxy_edit.setPlaceholderText("direct connection, e.g. http://127.0.0.1:8080 or socks5h://host:1080")
+        proxy_form.addRow("Proxy URL", self.proxy_edit)
+        self.proxy_hosts_edit = QLineEdit(settings.proxy_hosts)
+        self.proxy_hosts_edit.setPlaceholderText("all hosts, e.g. katfile.*, rapidshare.io")
+        self.proxy_hosts_edit.setToolTip("Comma separated host patterns that use the proxy. "
+                                         "Subdomains are included. Empty = all hosts.")
+        proxy_form.addRow("Only for hosts", self.proxy_hosts_edit)
+        ca_row = QHBoxLayout()
+        self.ca_edit = QLineEdit(settings.proxy_ca_file)
+        self.ca_edit.setPlaceholderText("none, e.g. ~/.local/share/flaresolverr-proxy/mitmproxy/mitmproxy-ca-cert.pem")
+        self.ca_edit.setToolTip("CA certificate of a TLS-intercepting proxy (mitmproxy). "
+                                "Only used for connections through the proxy.")
+        ca_browse = QPushButton("…")
+        ca_browse.clicked.connect(self._browse_ca)
+        ca_row.addWidget(self.ca_edit)
+        ca_row.addWidget(ca_browse)
+        proxy_form.addRow("CA certificate", ca_row)
+        self.verify_tls = QCheckBox("Verify TLS certificates")
+        self.verify_tls.setChecked(settings.verify_tls)
+        proxy_form.addRow(self.verify_tls)
+        form.addRow(proxy_box)
+
         buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        buttons.accepted.connect(self.accept)
+        buttons.accepted.connect(self._validate_and_accept)
         buttons.rejected.connect(self.reject)
         form.addRow(buttons)
+        self.resize(560, self.sizeHint().height())
 
     def _browse(self) -> None:
         path = QFileDialog.getExistingDirectory(self, "Download folder", self.dir_edit.text())
         if path:
             self.dir_edit.setText(path)
+
+    def _browse_ca(self) -> None:
+        start = os.path.expanduser(self.ca_edit.text().strip() or "~")
+        path, _ = QFileDialog.getOpenFileName(self, "CA certificate", start, "Certificates (*.pem *.crt *.cer);;All files (*)")
+        if path:
+            self.ca_edit.setText(path)
+
+    def _validate_and_accept(self) -> None:
+        proxy = self.proxy_edit.text().strip()
+        if proxy and not re.match(r"^(https?|socks5h?|socks4a?)://[^/\s]+$", proxy, re.I):
+            QMessageBox.warning(self, "Settings", "Proxy URL must look like http://host:port or socks5h://host:port.")
+            return
+        ca = os.path.expanduser(self.ca_edit.text().strip())
+        if ca and not os.path.isfile(ca):
+            QMessageBox.warning(self, "Settings", f"CA certificate not found:\n{ca}")
+            return
+        self.accept()
 
     def apply(self) -> None:
         s = self.settings
@@ -98,6 +143,11 @@ class SettingsDialog(QDialog):
         s.speed_limit_kib = self.limit.value()
         s.autostart = self.autostart.isChecked()
         s.clipboard_monitor = self.clipboard.isChecked()
+        s.proxy = self.proxy_edit.text().strip()
+        s.proxy_hosts = self.proxy_hosts_edit.text().strip()
+        s.proxy_ca_file = self.ca_edit.text().strip()
+        s.verify_tls = self.verify_tls.isChecked()
+        s.apply_network()
 
 
 def _make_table(model) -> QTableView:

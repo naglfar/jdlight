@@ -1,0 +1,2616 @@
+{
+ "template": "YetiShareCore",
+ "hosts": [
+  {
+   "jd_class": "AflamWatch",
+   "jd_revision": 50899,
+   "domains": [
+    [
+     "fs.aflam.watch"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "AndroidhostRu",
+   "jd_revision": 48921,
+   "domains": [
+    [
+     "androidhost.ru"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 0,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "AnonsharingCom",
+   "jd_revision": 50778,
+   "domains": [
+    [
+     "anonsharing.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "AnonzipCom",
+   "jd_revision": 50295,
+   "domains": [
+    [
+     "anonzip.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1,
+    "requiresWWW": false
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "ArchivosMe",
+   "jd_revision": 47665,
+   "domains": [
+    [
+     "95.215.205.103",
+     "archivos.club"
+    ]
+   ],
+   "overrides": {
+    "getDeadDomains": [
+     "95.215.205.103",
+     "archivos.club"
+    ],
+    "isResumeable": {
+     "free": false,
+     "premium": true,
+     "anonymous": false
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 1,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": 1,
+    "supports_https": false,
+    "requiresWWW": false
+   },
+   "custom_methods": [
+    "createNewBrowserInstance",
+    "getAnnotationUrls",
+    "isOfflineWebsite",
+    "checkErrors",
+    "fetchAccountInfoWebsite",
+    "allowGetProtocolHttpsAutoHandling",
+    "getMainPage",
+    "getMainPage"
+   ],
+   "blocking_methods": [
+    "createNewBrowserInstance",
+    "getAnnotationUrls",
+    "isOfflineWebsite",
+    "checkErrors",
+    "allowGetProtocolHttpsAutoHandling",
+    "getMainPage",
+    "getMainPage"
+   ],
+   "enabled": false,
+   "notes": [
+    "custom URL pattern",
+    "account/premium code not ported"
+   ]
+  },
+  {
+   "jd_class": "AsdfilesCom",
+   "jd_revision": 48205,
+   "domains": [
+    [
+     "asdocs.net",
+     "asdfiles.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 0,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "BippuploadCom",
+   "jd_revision": 48007,
+   "domains": [
+    [
+     "bippupload.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": false,
+     "premium": true,
+     "anonymous": false
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 0,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "BlazingshareMe",
+   "jd_revision": 49420,
+   "domains": [
+    [
+     "blazingshare.me"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": false,
+     "premium": true,
+     "anonymous": false
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 0,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": 1,
+    "requiresWWW": false
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "BowfileCom",
+   "jd_revision": 51106,
+   "domains": [
+    [
+     "bowfile.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 0,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [
+    "getContinueLink"
+   ],
+   "blocking_methods": [
+    "getContinueLink"
+   ],
+   "enabled": false,
+   "notes": []
+  },
+  {
+   "jd_class": "BrfilesCom",
+   "jd_revision": 50050,
+   "domains": [
+    [
+     "brfiles.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": false,
+     "premium": false,
+     "anonymous": false
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 1,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": 1,
+    "supports_availablecheck_over_info_page": false,
+    "requiresWWW": false
+   },
+   "custom_methods": [
+    "buildAnnotationUrls",
+    "getFUIDFromURL",
+    "getContentURL",
+    "scanInfo",
+    "isLoggedin",
+    "requestFileInformationWebsite",
+    "handlePremium",
+    "fetchAccountInfoWebsite",
+    "parseExpireTimeStamp",
+    "canHandle"
+   ],
+   "blocking_methods": [
+    "buildAnnotationUrls",
+    "getFUIDFromURL",
+    "getContentURL",
+    "scanInfo",
+    "requestFileInformationWebsite",
+    "canHandle"
+   ],
+   "enabled": false,
+   "notes": [
+    "custom URL pattern",
+    "account/premium code not ported"
+   ]
+  },
+  {
+   "jd_class": "CloudcapcityCom",
+   "jd_revision": 47008,
+   "domains": [
+    [
+     "cloudcapcity.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "CnubisCom",
+   "jd_revision": 47629,
+   "domains": [
+    [
+     "cnubis.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1,
+    "requiresWWW": false
+   },
+   "custom_methods": [
+    "getAnnotationUrls",
+    "prepBrowserWebsite"
+   ],
+   "blocking_methods": [
+    "getAnnotationUrls",
+    "prepBrowserWebsite"
+   ],
+   "enabled": false,
+   "notes": [
+    "custom URL pattern"
+   ]
+  },
+  {
+   "jd_class": "CovynNet",
+   "jd_revision": 47885,
+   "domains": [
+    [
+     "covyn.net"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "CyberfileSu",
+   "jd_revision": 47937,
+   "domains": [
+    [
+     "cyberfile.me",
+     "cyberfile.su"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 0,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "CyphershareNet",
+   "jd_revision": 48179,
+   "domains": [
+    [
+     "cyphershare.net"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1,
+    "requiresWWW": false
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "DasanCo",
+   "jd_revision": 49489,
+   "domains": [
+    [
+     "dasan.co"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1,
+    "requiresWWW": false
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "DevdriveCloud",
+   "jd_revision": 49412,
+   "domains": [
+    [
+     "devdrive.cloud"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "DosyauploadCom",
+   "jd_revision": 41831,
+   "domains": [
+    [
+     "dosyaupload.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [
+    "getAnnotationUrls"
+   ],
+   "blocking_methods": [
+    "getAnnotationUrls"
+   ],
+   "enabled": false,
+   "notes": [
+    "custom URL pattern"
+   ]
+  },
+  {
+   "jd_class": "DosyayukleClub",
+   "jd_revision": 44209,
+   "domains": [
+    [
+     "dosyayukle.club"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "DrFarfarNet",
+   "jd_revision": 43272,
+   "domains": [
+    [
+     "dr-farfar.net"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 1,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "DriveSgpediaCom",
+   "jd_revision": 51127,
+   "domains": [
+    [
+     "drive.sgpedia.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "Dz4upCom",
+   "jd_revision": 43291,
+   "domains": [
+    [
+     "dz4up1.com",
+     "dz4up.com",
+     "speed4up.net",
+     "speed4up.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": false,
+     "premium": false,
+     "anonymous": false
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 1,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": 1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "EgofilesNet",
+   "jd_revision": 47629,
+   "domains": [
+    [
+     "egofiles.net"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": -4,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": -1,
+    "requiresWWW": false
+   },
+   "custom_methods": [
+    "isOfflineWebsiteInfoPage",
+    "scanInfo",
+    "fetchAccountInfoWebsite",
+    "isPremiumAccount",
+    "checkErrors"
+   ],
+   "blocking_methods": [
+    "isOfflineWebsiteInfoPage",
+    "scanInfo",
+    "checkErrors"
+   ],
+   "enabled": false,
+   "notes": [
+    "account/premium code not ported"
+   ]
+  },
+  {
+   "jd_class": "FastuploadIo",
+   "jd_revision": 49412,
+   "domains": [
+    [
+     "fastupload.io"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [
+    "scanInfo"
+   ],
+   "blocking_methods": [
+    "scanInfo"
+   ],
+   "enabled": false,
+   "notes": []
+  },
+  {
+   "jd_class": "FhscriptCom",
+   "jd_revision": 47629,
+   "domains": [
+    [
+     "fhscript.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1,
+    "requiresWWW": false
+   },
+   "custom_methods": [
+    "supportsAPIDownloads",
+    "supportsAPISingleAvailablecheck"
+   ],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": [
+    "account/premium code not ported"
+   ]
+  },
+  {
+   "jd_class": "FileknotIo",
+   "jd_revision": 48965,
+   "domains": [
+    [
+     "fileknot.io"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 0,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": 1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "FilestankCom",
+   "jd_revision": 47338,
+   "domains": [
+    [
+     "filestank.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "FilexCx",
+   "jd_revision": 48131,
+   "domains": [
+    [
+     "filex.cx"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1,
+    "requiresWWW": false
+   },
+   "custom_methods": [
+    "getAnnotationUrls",
+    "getContentURL",
+    "getFUIDFromURL"
+   ],
+   "blocking_methods": [
+    "getAnnotationUrls",
+    "getContentURL",
+    "getFUIDFromURL"
+   ],
+   "enabled": false,
+   "notes": [
+    "custom URL pattern"
+   ]
+  },
+  {
+   "jd_class": "FilezogCom",
+   "jd_revision": 49412,
+   "domains": [
+    [
+     "filezog.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": false,
+     "premium": false,
+     "anonymous": false
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 1,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [
+    "getAnnotationUrls"
+   ],
+   "blocking_methods": [
+    "getAnnotationUrls"
+   ],
+   "enabled": false,
+   "notes": [
+    "custom URL pattern"
+   ]
+  },
+  {
+   "jd_class": "FireloadCom",
+   "jd_revision": 50708,
+   "domains": [
+    [
+     "fireload.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1,
+    "supports_availablecheck_over_info_page": false
+   },
+   "custom_methods": [
+    "scanInfo",
+    "regexWaittime"
+   ],
+   "blocking_methods": [
+    "scanInfo",
+    "regexWaittime"
+   ],
+   "enabled": false,
+   "notes": []
+  },
+  {
+   "jd_class": "GamesDatabaseCom",
+   "jd_revision": 47626,
+   "domains": [
+    [
+     "games-database.com",
+     "gamesdatabase.net"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [
+    "waitTime",
+    "scanInfo"
+   ],
+   "blocking_methods": [
+    "waitTime",
+    "scanInfo"
+   ],
+   "enabled": false,
+   "notes": []
+  },
+  {
+   "jd_class": "GfxfileCom",
+   "jd_revision": 49412,
+   "domains": [
+    [
+     "gfxfile.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 1,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": 6
+   },
+   "custom_methods": [
+    "getAnnotationUrls"
+   ],
+   "blocking_methods": [
+    "getAnnotationUrls"
+   ],
+   "enabled": false,
+   "notes": [
+    "custom URL pattern"
+   ]
+  },
+  {
+   "jd_class": "GogodlCom",
+   "jd_revision": 43175,
+   "domains": [
+    [
+     "gogodl.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 1,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": 1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "HerouploadCom",
+   "jd_revision": 49412,
+   "domains": [
+    [
+     "heroupload.com",
+     "heroupload.us"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 1,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": 1
+   },
+   "custom_methods": [
+    "getAnnotationUrls"
+   ],
+   "blocking_methods": [
+    "getAnnotationUrls"
+   ],
+   "enabled": false,
+   "notes": [
+    "custom URL pattern"
+   ]
+  },
+  {
+   "jd_class": "HostmyDe",
+   "jd_revision": 47259,
+   "domains": [
+    [
+     "hostmy.de"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": -5,
+     "premium": 0,
+     "anonymous": -5
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "IceyfileCom",
+   "jd_revision": 49412,
+   "domains": [
+    [
+     "iceyfile.com",
+     "iceyfile.net"
+    ]
+   ],
+   "overrides": {
+    "getDeadDomains": [
+     "iceyfile.net"
+    ],
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "ImgcubbyCom",
+   "jd_revision": 51140,
+   "domains": [
+    [
+     "imgcubby.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "ImgpornTo",
+   "jd_revision": 49226,
+   "domains": [
+    [
+     "imgporn.to",
+     "thotdrive.com"
+    ]
+   ],
+   "overrides": {
+    "getDeadDomains": [
+     "thotdrive.com"
+    ],
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1,
+    "supports_availablecheck_over_info_page": false
+   },
+   "custom_methods": [
+    "requestFileDetailsNewYetiShare",
+    "getContinueLink"
+   ],
+   "blocking_methods": [
+    "requestFileDetailsNewYetiShare",
+    "getContinueLink"
+   ],
+   "enabled": false,
+   "notes": []
+  },
+  {
+   "jd_class": "IosddlNet",
+   "jd_revision": 47629,
+   "domains": [],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": -2,
+     "premium": -2,
+     "anonymous": -2
+    },
+    "getMaxSimultanFreeDownloadNum": -1,
+    "requiresWWW": false
+   },
+   "custom_methods": [
+    "getAnnotationUrls",
+    "getHostsPatternPart",
+    "getHostsPattern"
+   ],
+   "blocking_methods": [
+    "getAnnotationUrls",
+    "getHostsPatternPart",
+    "getHostsPattern"
+   ],
+   "enabled": false,
+   "notes": [
+    "custom URL pattern",
+    "no domains found"
+   ]
+  },
+  {
+   "jd_class": "IwaraZip",
+   "jd_revision": 49412,
+   "domains": [
+    [
+     "iwara.zip"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 0,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "KoramaupCom",
+   "jd_revision": 50778,
+   "domains": [
+    [
+     "koramaup.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "LetsuploadCo",
+   "jd_revision": 48194,
+   "domains": [
+    [
+     "letsupload.io",
+     "letsupload.org",
+     "letsupload.to",
+     "letsupload.co"
+    ]
+   ],
+   "overrides": {
+    "requiresWWW": false,
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1,
+    "supports_availablecheck_over_info_page": false
+   },
+   "custom_methods": [
+    "getFUID",
+    "getDefaultAnnotationPatternPartLetsupload",
+    "buildAnnotationUrls",
+    "hookBeforeV2DirectDownload",
+    "handlePasswordProtection",
+    "allowDirectDownloadAlsoWhenOnlyStoredInternalFileIDIsAvailable"
+   ],
+   "blocking_methods": [
+    "getFUID",
+    "getDefaultAnnotationPatternPartLetsupload",
+    "buildAnnotationUrls",
+    "hookBeforeV2DirectDownload",
+    "handlePasswordProtection",
+    "allowDirectDownloadAlsoWhenOnlyStoredInternalFileIDIsAvailable"
+   ],
+   "enabled": false,
+   "notes": [
+    "custom URL pattern"
+   ]
+  },
+  {
+   "jd_class": "LoadedfilesOrg",
+   "jd_revision": 53520,
+   "domains": [
+    [
+     "loadedfiles.net",
+     "loadedfiles.st",
+     "loadedfiles.org"
+    ]
+   ],
+   "overrides": {
+    "getDeadDomains": [
+     "loadedfiles.org"
+    ],
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 0,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": 5,
+    "requiresWWW": false
+   },
+   "custom_methods": [
+    "runPostRequestTask"
+   ],
+   "blocking_methods": [
+    "runPostRequestTask"
+   ],
+   "enabled": false,
+   "notes": []
+  },
+  {
+   "jd_class": "MediafilesCc",
+   "jd_revision": 52124,
+   "domains": [
+    [
+     "mediafile.cc",
+     "mediafiles.cc",
+     "mediafile.cloud",
+     "mediafiles.club"
+    ]
+   ],
+   "overrides": {
+    "getDeadDomains": [
+     "mediafiles.cc",
+     "mediafile.cloud",
+     "mediafiles.club"
+    ],
+    "requiresWWW": false,
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 0,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": 1
+   },
+   "custom_methods": [
+    "allowDirectDownloadAlsoWhenOnlyStoredInternalFileIDIsAvailable",
+    "hookBeforeCaptchaFormSubmit"
+   ],
+   "blocking_methods": [
+    "allowDirectDownloadAlsoWhenOnlyStoredInternalFileIDIsAvailable",
+    "hookBeforeCaptchaFormSubmit"
+   ],
+   "enabled": false,
+   "notes": []
+  },
+  {
+   "jd_class": "MundofileCom",
+   "jd_revision": 47629,
+   "domains": [
+    [
+     "mundofile.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 1,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": 1,
+    "supports_https": false,
+    "requiresWWW": false
+   },
+   "custom_methods": [
+    "getAnnotationUrls"
+   ],
+   "blocking_methods": [
+    "getAnnotationUrls"
+   ],
+   "enabled": false,
+   "notes": [
+    "custom URL pattern"
+   ]
+  },
+  {
+   "jd_class": "MundofileInfo",
+   "jd_revision": 47629,
+   "domains": [
+    [
+     "mundofile.info"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 1,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": 1,
+    "supports_https": false,
+    "requiresWWW": false
+   },
+   "custom_methods": [
+    "getAnnotationUrls"
+   ],
+   "blocking_methods": [
+    "getAnnotationUrls"
+   ],
+   "enabled": false,
+   "notes": [
+    "custom URL pattern"
+   ]
+  },
+  {
+   "jd_class": "NetnaijafilesXyz",
+   "jd_revision": 51506,
+   "domains": [
+    [
+     "netnaijafiles.xyz"
+    ]
+   ],
+   "overrides": {
+    "requiresWWW": false,
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "OneCloudfileCom",
+   "jd_revision": 53368,
+   "domains": [
+    [
+     "1cloudfile.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [
+    "getContinueLink",
+    "decodeSingleByteXORHex",
+    "isOfflineWebsite"
+   ],
+   "blocking_methods": [
+    "getContinueLink",
+    "decodeSingleByteXORHex",
+    "isOfflineWebsite"
+   ],
+   "enabled": false,
+   "notes": []
+  },
+  {
+   "jd_class": "OneFilesharingCom",
+   "jd_revision": 46498,
+   "domains": [
+    [
+     "1filesharing.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": 1
+   },
+   "custom_methods": [
+    "getAnnotationUrls",
+    "getContinueLink"
+   ],
+   "blocking_methods": [
+    "getAnnotationUrls",
+    "getContinueLink"
+   ],
+   "enabled": false,
+   "notes": [
+    "custom URL pattern"
+   ]
+  },
+  {
+   "jd_class": "OydiskCom",
+   "jd_revision": 48219,
+   "domains": [
+    [
+     "oydisk.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "PobierajNet",
+   "jd_revision": 52192,
+   "domains": [
+    [
+     "pobieraj.net",
+     "pobieraj.to",
+     "pobieraj.io",
+     "rapidu.vip"
+    ]
+   ],
+   "overrides": {
+    "getDeadDomains": [
+     "rapidu.vip"
+    ],
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 1,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": 1
+   },
+   "custom_methods": [
+    "getPobierajNetDefaultAnnotationPatternPart",
+    "buildAnnotationUrls",
+    "runPostRequestTask",
+    "getContinueForm",
+    "dirtyHack",
+    "getFUIDFromURL"
+   ],
+   "blocking_methods": [
+    "getPobierajNetDefaultAnnotationPatternPart",
+    "buildAnnotationUrls",
+    "runPostRequestTask",
+    "getContinueForm",
+    "dirtyHack",
+    "getFUIDFromURL"
+   ],
+   "enabled": false,
+   "notes": [
+    "custom URL pattern"
+   ]
+  },
+  {
+   "jd_class": "PrzeslijCom",
+   "jd_revision": 44173,
+   "domains": [
+    [
+     "przeslij.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 0,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": 1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "QquploadCom",
+   "jd_revision": 46445,
+   "domains": [
+    [
+     "qqupload.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 1,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": 1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "RapidshareIo",
+   "jd_revision": 47729,
+   "domains": [
+    [
+     "rapidshare.io"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [
+    "getContinueLink"
+   ],
+   "blocking_methods": [
+    "getContinueLink"
+   ],
+   "enabled": false,
+   "notes": []
+  },
+  {
+   "jd_class": "RapidstoneCom",
+   "jd_revision": 41831,
+   "domains": [
+    [
+     "rapidstone.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": false,
+     "premium": true,
+     "anonymous": false
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 0,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": 1
+   },
+   "custom_methods": [
+    "getAnnotationUrls"
+   ],
+   "blocking_methods": [
+    "getAnnotationUrls"
+   ],
+   "enabled": false,
+   "notes": [
+    "custom URL pattern"
+   ]
+  },
+  {
+   "jd_class": "RapiduVip",
+   "jd_revision": 50590,
+   "domains": [
+    [
+     "pobieraj.net",
+     "rapidu.vip"
+    ]
+   ],
+   "overrides": {
+    "getDeadDomains": [
+     "rapidu.vip"
+    ],
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 1,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": 1
+   },
+   "custom_methods": [
+    "runPostRequestTask",
+    "getContinueForm",
+    "dirtyHack"
+   ],
+   "blocking_methods": [
+    "runPostRequestTask",
+    "getContinueForm",
+    "dirtyHack"
+   ],
+   "enabled": false,
+   "notes": []
+  },
+  {
+   "jd_class": "SaikoanimesNet",
+   "jd_revision": 47629,
+   "domains": [
+    [
+     "drive.saikoanimes.net"
+    ],
+    [
+     "direct.saikoanimes.net"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1,
+    "requiresWWW": false
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "SbuploadCom",
+   "jd_revision": 51420,
+   "domains": [
+    [
+     "sbupload.com",
+     "usersdownload.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [
+    "getContinueLink"
+   ],
+   "blocking_methods": [
+    "getContinueLink"
+   ],
+   "enabled": false,
+   "notes": []
+  },
+  {
+   "jd_class": "ShareplaceOrg",
+   "jd_revision": 51165,
+   "domains": [
+    [
+     "shareplace.org",
+     "shareplace.com"
+    ]
+   ],
+   "overrides": {
+    "getDeadDomains": [
+     "shareplace.com"
+    ],
+    "requiresWWW": false,
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": -10,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": 1
+   },
+   "custom_methods": [
+    "getAnnotationUrls",
+    "getContentURL",
+    "getLinkID",
+    "getFID",
+    "isOldURL",
+    "isOldURL",
+    "requestFileInformation",
+    "checkErrors",
+    "requestFileInformationOLD",
+    "handleFree",
+    "handlePremium",
+    "handleFreeOLD",
+    "rhinoOLD",
+    "correctHTML_OLD"
+   ],
+   "blocking_methods": [
+    "getAnnotationUrls",
+    "getContentURL",
+    "getLinkID",
+    "getFID",
+    "isOldURL",
+    "isOldURL",
+    "requestFileInformation",
+    "checkErrors",
+    "requestFileInformationOLD",
+    "handleFree",
+    "handleFreeOLD",
+    "rhinoOLD",
+    "correctHTML_OLD"
+   ],
+   "enabled": false,
+   "notes": [
+    "custom URL pattern",
+    "account/premium code not ported"
+   ]
+  },
+  {
+   "jd_class": "SharewithClick",
+   "jd_revision": 47720,
+   "domains": [
+    [
+     "sharewith.click"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 1,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "SharingWtf",
+   "jd_revision": 53122,
+   "domains": [
+    [
+     "sharing.wtf",
+     "dirrtyshar.es",
+     "filesharing.io"
+    ]
+   ],
+   "overrides": {
+    "getDeadDomains": [
+     "dirrtyshar.es"
+    ],
+    "isResumeable": {
+     "free": false,
+     "premium": false,
+     "anonymous": false
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 1,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": 1,
+    "supports_availablecheck_over_info_page": false
+   },
+   "custom_methods": [
+    "getAnnotationUrls",
+    "scanInfo",
+    "getContinueLink",
+    "checkErrors",
+    "handleDownloadWebsite",
+    "handlePremium",
+    "getCorrectHost"
+   ],
+   "blocking_methods": [
+    "getAnnotationUrls",
+    "scanInfo",
+    "getContinueLink",
+    "checkErrors",
+    "handleDownloadWebsite",
+    "getCorrectHost"
+   ],
+   "enabled": false,
+   "notes": [
+    "custom URL pattern",
+    "account/premium code not ported"
+   ]
+  },
+  {
+   "jd_class": "SoliddriveCo",
+   "jd_revision": 44173,
+   "domains": [
+    [
+     "soliddrive.co"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "SqzfileCom",
+   "jd_revision": 50072,
+   "domains": [
+    [
+     "sqzfile.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 1,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "SundryfilesCom",
+   "jd_revision": 47629,
+   "domains": [
+    [
+     "sundryfiles.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1,
+    "requiresWWW": false
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "SundryshareCom",
+   "jd_revision": 44231,
+   "domains": [
+    [
+     "sundryshare.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": false,
+     "premium": true,
+     "anonymous": false
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 0,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "SyncsOnline",
+   "jd_revision": 42205,
+   "domains": [
+    [
+     "syncs.online"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 1,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": 1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "ThotdriveCom",
+   "jd_revision": 44417,
+   "domains": [
+    [
+     "thotdrive.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "TransferioPl",
+   "jd_revision": 52264,
+   "domains": [
+    [
+     "transferio.pl"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "TruefileCc",
+   "jd_revision": 44173,
+   "domains": [
+    [
+     "truefile.cc"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "UdropCom",
+   "jd_revision": 48205,
+   "domains": [
+    [
+     "udrop.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "UltimboxOrg",
+   "jd_revision": 48474,
+   "domains": [
+    [
+     "ultimbox.org",
+     "ultimbox.com"
+    ]
+   ],
+   "overrides": {
+    "getDeadDomains": [
+     "ultimbox.com"
+    ],
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1,
+    "requiresWWW": false
+   },
+   "custom_methods": [
+    "allowToAttemptAPIUsageInWebsiteModeDuringAccountCheck",
+    "allowToGenerateAPIKeyInWebsiteModeDuringAccountCheck"
+   ],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": [
+    "account/premium code not ported"
+   ]
+  },
+  {
+   "jd_class": "UploadcornerCom",
+   "jd_revision": 47968,
+   "domains": [
+    [
+     "uploadcorner.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "UploadgoodOnline",
+   "jd_revision": 52506,
+   "domains": [
+    [
+     "uploadgood.online"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": -2,
+     "premium": 0,
+     "anonymous": -2
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "UploadifyNet",
+   "jd_revision": 49412,
+   "domains": [
+    [
+     "uploadify.net"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": false,
+     "premium": false,
+     "anonymous": false
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 1,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": 1
+   },
+   "custom_methods": [
+    "getAnnotationUrls"
+   ],
+   "blocking_methods": [
+    "getAnnotationUrls"
+   ],
+   "enabled": false,
+   "notes": [
+    "custom URL pattern"
+   ]
+  },
+  {
+   "jd_class": "UplyMe",
+   "jd_revision": 48370,
+   "domains": [
+    [
+     "uply.me"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "UsafilesNet",
+   "jd_revision": 47638,
+   "domains": [
+    [
+     "usafiles.net"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "VeeosyncCom",
+   "jd_revision": 47638,
+   "domains": [
+    [
+     "veeosync.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 1,
+     "premium": 1,
+     "anonymous": 1
+    },
+    "getMaxSimultanFreeDownloadNum": 1,
+    "requiresWWW": false
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "VidpirateCom",
+   "jd_revision": 51292,
+   "domains": [
+    [
+     "vidpirate.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "Way4shareCom",
+   "jd_revision": 51367,
+   "domains": [
+    [
+     "way4share.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1,
+    "requiresWWW": false
+   },
+   "custom_methods": [
+    "checkErrors"
+   ],
+   "blocking_methods": [
+    "checkErrors"
+   ],
+   "enabled": false,
+   "notes": []
+  },
+  {
+   "jd_class": "WdfilesRu",
+   "jd_revision": 47638,
+   "domains": [
+    [
+     "wdfiles.ru"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1,
+    "requiresWWW": false
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "WdhoRu",
+   "jd_revision": 42517,
+   "domains": [
+    [
+     "wdho.ru"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "WrzucajPl",
+   "jd_revision": 50692,
+   "domains": [
+    [
+     "wrzucaj.pl"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1,
+    "requiresWWW": false
+   },
+   "custom_methods": [
+    "fetchAccountInfoWebsite"
+   ],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": [
+    "account/premium code not ported"
+   ]
+  },
+  {
+   "jd_class": "XenuploadCom",
+   "jd_revision": 41826,
+   "domains": [
+    [
+     "xenupload.com"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [
+    "getAnnotationUrls"
+   ],
+   "blocking_methods": [
+    "getAnnotationUrls"
+   ],
+   "enabled": false,
+   "notes": [
+    "custom URL pattern"
+   ]
+  },
+  {
+   "jd_class": "YetifileCom",
+   "jd_revision": 47629,
+   "domains": [
+    [
+     "yetifile.com",
+     "ninefile.com"
+    ]
+   ],
+   "overrides": {
+    "getDeadDomains": [
+     "ninefile.com"
+    ],
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1,
+    "requiresWWW": false
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  },
+  {
+   "jd_class": "ZapiszTo",
+   "jd_revision": 48604,
+   "domains": [
+    [
+     "zapisz.to"
+    ]
+   ],
+   "overrides": {
+    "isResumeable": {
+     "free": true,
+     "premium": true,
+     "anonymous": true
+    },
+    "getMaxChunks": {
+     "free": 0,
+     "premium": 0,
+     "anonymous": 0
+    },
+    "getMaxSimultanFreeDownloadNum": -1
+   },
+   "custom_methods": [],
+   "blocking_methods": [],
+   "enabled": true,
+   "notes": []
+  }
+ ]
+}

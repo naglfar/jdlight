@@ -36,10 +36,16 @@ A compiled binary freezes the plugin state; JDownloader's strength is daily plug
       Investigate with real online/offline links.
 - [ ] Test the 156 automatically imported XFS hosters against the real websites;
       some may be offline by now.
-- [ ] Port the 160 XFS hosters that need manual work (blockers: `scanInfo` 74×,
-      `checkErrors` 40×, `isOffline` 35×, see `tools/convert_xfs.py --report`).
+- [ ] Port the 160 XFS and 32 YetiShare hosters that need manual work
+      (see `tools/convert_templates.py --report`).
+- [ ] Katfile: live link check works and the free flow produced a real download URL; a full download is
+      still untested (free links are single-use and the IP is blocked ~2 h after a link was generated).
+- [ ] Rapidgator: live flow verified up to the Turnstile captcha; solving it in the QtWebEngine dialog and the
+      final download are untested. Accounts/API v2 not ported.
+- [ ] Test rapidshare.io with a real link (so far only offline detection was checked live).
+- [ ] YetiShare: language-key based error detection (`getErrorKeyFromErrorMessage`) not ported.
 - [ ] Not ported yet: accounts/premium, XFS API mode, official video download, HLS,
-      crawler plugins (`PluginForDecrypt`), other templates (KernelVideoSharing, YetiShare, …).
+      crawler plugins (`PluginForDecrypt`), other templates (KernelVideoSharing, antiDDoS, …).
 
 ## MEGA
 

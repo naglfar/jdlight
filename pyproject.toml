@@ -10,7 +10,7 @@ dependencies = [
     "cryptography>=51.0.1",
     "pyside6>=6.6",
     "regex>=2024.5",
-    "requests>=2.31",
+    "requests[socks]>=2.31",
 ]
 
 [project.scripts]

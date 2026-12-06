@@ -183,9 +183,12 @@ class Plugin:
             raise PluginException(LinkStatus.ERROR_CAPTCHA)
         return result
 
-    def solveWebCaptcha(self, type_: CaptchaType, site_key: str, page_url: Optional[str] = None) -> str:
+    def solveWebCaptcha(self, type_: CaptchaType, site_key: str, page_url: Optional[str] = None,
+                        timeout_s: Optional[int] = None) -> str:
         """Common helper for reCaptchaV2 / hCaptcha / Turnstile (CaptchaHelper*.getToken)."""
         challenge = CaptchaChallenge(type_, self.getHost(), page_url=page_url or self.br.getURL(), site_key=site_key)
+        if timeout_s is not None:
+            challenge.timeout_s = timeout_s
         token = self._solve(challenge)
         if not token:
             raise PluginException(LinkStatus.ERROR_CAPTCHA)

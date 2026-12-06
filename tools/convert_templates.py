@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Convert JDownloader XFileSharingProBasic subclasses into jdlite host data.
+"""Convert JDownloader template subclasses (XFileSharingProBasic, YetiShareCore) into jdlite host data.
 
 Usage:
-    python tools/convert_xfs.py <path to JD svn_trunk> [-o jdlite/plugins/data/xfs_hosts.json]
+    python tools/convert_templates.py <path to JD svn_trunk> [--template xfs|yetishare|all] [--report]
 
-For every ``class X extends XFileSharingProBasic`` in jd/plugins/hoster the
-converter extracts
+For every ``class X extends <Template>`` in jd/plugins/hoster the converter
+extracts
 
 * the domain groups from ``getPluginDomains()``,
 * overridden config methods that return a constant (``return true;``) or
@@ -64,7 +64,28 @@ _METHOD_HEADER = re.compile(
     r"(?:@Override\s+)?(?:(?:public|protected|private)\s+)?(?:static\s+)?(?:final\s+)?"
     r"(?:[\w<>\[\],.? ]+?)\s+(\w+)\s*\(([^)]*)\)\s*(?:throws\s+[\w.,\s]+)?\{"
 )
-_CLASS = re.compile(r"public\s+class\s+(\w+)\s+extends\s+XFileSharingProBasic\b[^{]*\{")
+YETISHARE_VALUE_METHODS = {
+    "isResumeable", "getMaxChunks", "getMaxSimultanFreeDownloadNum", "supports_https", "requiresWWW",
+    "supports_availablecheck_over_info_page", "supports_availablecheck_filesize_html", "getDeadDomains",
+    "enableRandomUserAgent",
+}
+YETISHARE_ACCOUNT_ONLY = {
+    "isLoggedin", "loginWebsite", "fetchAccountInfoWebsite", "regexExpireDate", "isPremiumAccount",
+    "fillWebsiteLoginForm", "enforce_old_login_method", "getAccountNameSpaceLogin", "getAccountNameSpaceHome",
+    "getAccountNameSpaceUpgrade", "getAccountNameSpaceEditAccount", "getAccountNameSpaceLogout",
+    "setAccountLimitsByType", "canUseAPI", "supportsAPIDownloads", "enableAPIOnlyMode", "handlePremium",
+    "fetchAccountInfoWebsiteAPI", "parseExpireTimeStamp", "allowToAttemptAPIUsageInWebsiteModeDuringAccountCheck",
+    "allowToGenerateAPIKeyInWebsiteModeDuringAccountCheck", "supportsAPISingleAvailablecheck", "getAPIBase",
+    "fetchAccountInfo", "verifyCookies", "getMaxSimultanFreeAccountDownloads",
+}
+
+TEMPLATES = {
+    "xfs": {"class": "XFileSharingProBasic", "values": VALUE_METHODS, "account_only": ACCOUNT_ONLY,
+            "output": "xfs_hosts.json"},
+    "yetishare": {"class": "YetiShareCore", "values": YETISHARE_VALUE_METHODS,
+                  "account_only": ACCOUNT_ONLY | YETISHARE_ACCOUNT_ONLY, "output": "yetishare_hosts.json"},
+}
+DATA_DIR = Path(__file__).resolve().parent.parent / "jdlite/plugins/data"
 _STRING = re.compile(r'"((?:[^"\\]|\\.)*)"')
 _KEYWORDS = {"if", "for", "while", "switch", "catch", "synchronized", "return", "new", "else"}
 
@@ -195,10 +216,10 @@ def parse_domains(body: str) -> List[List[str]]:
     return groups
 
 
-def convert_file(path: Path) -> Optional[Dict]:
+def convert_file(path: Path, template: Dict = TEMPLATES["xfs"]) -> Optional[Dict]:
     raw = path.read_text(encoding="utf-8", errors="replace")
     src = strip_comments(raw)
-    cm = _CLASS.search(src)
+    cm = re.search(r"public\s+class\s+(\w+)\s+extends\s+" + template["class"] + r"\b[^{]*\{", src)
     if not cm:
         return None
     body_open = cm.end() - 1
@@ -221,7 +242,7 @@ def convert_file(path: Path) -> Optional[Dict]:
             entry["domains"] = parse_domains(body)
             continue
         if name == "getAnnotationUrls":
-            if "XFileSharingProBasic.buildAnnotationUrls" not in body and "buildAnnotationUrls(getPluginDomains())" not in body:
+            if template["class"] + ".buildAnnotationUrls" not in body and "buildAnnotationUrls(getPluginDomains())" not in body:
                 entry["custom_methods"].append(name)
                 entry["blocking_methods"].append(name)
                 entry["notes"].append("custom URL pattern")
@@ -233,60 +254,71 @@ def convert_file(path: Path) -> Optional[Dict]:
             continue
         if name in IGNORED:
             continue
-        if name in VALUE_METHODS:
+        if name in template["values"]:
             try:
                 entry["overrides"][name] = parse_value_method(name, body)
                 continue
             except ValueError:
                 pass
         entry["custom_methods"].append(name)
-        if name not in ACCOUNT_ONLY:
+        if name not in template["account_only"]:
             entry["blocking_methods"].append(name)
     if not entry["domains"]:
         entry["enabled"] = False
         entry["notes"].append("no domains found")
     if entry["blocking_methods"]:
         entry["enabled"] = False
-    if any(m in ACCOUNT_ONLY for m in entry["custom_methods"]):
+    if any(m in template["account_only"] for m in entry["custom_methods"]):
         entry["notes"].append("account/premium code not ported")
     return entry
+
+
+def convert_template(svn_trunk: Path, key: str, output: Optional[Path], report: bool) -> None:
+    template = TEMPLATES[key]
+    hoster_dir = svn_trunk / "src/jd/plugins/hoster"
+    hosts = []
+    for path in sorted(hoster_dir.glob("*.java")):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if not re.search(r"extends\s+" + template["class"] + r"\b", text):
+            continue
+        entry = convert_file(path, template)
+        if entry:
+            hosts.append(entry)
+    enabled = [h for h in hosts if h["enabled"]]
+    domain_groups = sum(len(h["domains"]) for h in enabled)
+    output = output or DATA_DIR / template["output"]
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with open(output, "w", encoding="utf-8") as fh:
+        json.dump({"template": template["class"], "hosts": hosts}, fh, indent=1, ensure_ascii=False)
+    print(f"{template['class']}: {len(hosts)} plugins, {len(enabled)} enabled ({domain_groups} host plugins), "
+          f"{len(hosts) - len(enabled)} need manual porting -> {output}")
+    blockers: Dict[str, int] = {}
+    for h in hosts:
+        for m in h["blocking_methods"]:
+            blockers[m] = blockers.get(m, 0) + 1
+    print("  most common blockers:", ", ".join(f"{k} ({v})" for k, v in sorted(blockers.items(), key=lambda kv: -kv[1])[:12]))
+    if report:
+        for h in hosts:
+            if not h["enabled"]:
+                print(f"    {h['jd_class']}: {', '.join(h['blocking_methods']) or ', '.join(h['notes'])}")
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("svn_trunk", type=Path)
-    ap.add_argument("-o", "--output", type=Path,
-                    default=Path(__file__).resolve().parent.parent / "jdlite/plugins/data/xfs_hosts.json")
+    ap.add_argument("--template", choices=[*TEMPLATES, "all"], default="all")
+    ap.add_argument("-o", "--output", type=Path, help="output file (only with a single --template)")
     ap.add_argument("--report", action="store_true", help="print the blocking methods per host")
     args = ap.parse_args(argv)
-    hoster_dir = args.svn_trunk / "src/jd/plugins/hoster"
-    if not hoster_dir.is_dir():
-        print(f"not a JD svn_trunk: {hoster_dir} missing", file=sys.stderr)
+    if not (args.svn_trunk / "src/jd/plugins/hoster").is_dir():
+        print(f"not a JD svn_trunk: {args.svn_trunk}", file=sys.stderr)
         return 2
-    hosts = []
-    for path in sorted(hoster_dir.glob("*.java")):
-        text = path.read_text(encoding="utf-8", errors="replace")
-        if not re.search(r"extends\s+XFileSharingProBasic\b", text):
-            continue
-        entry = convert_file(path)
-        if entry:
-            hosts.append(entry)
-    enabled = [h for h in hosts if h["enabled"]]
-    domain_groups = sum(len(h["domains"]) for h in enabled)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    with open(args.output, "w", encoding="utf-8") as fh:
-        json.dump({"template": "XFileSharingProBasic", "hosts": hosts}, fh, indent=1, ensure_ascii=False)
-    print(f"{len(hosts)} XFS plugins, {len(enabled)} enabled ({domain_groups} host plugins), "
-          f"{len(hosts) - len(enabled)} need manual porting -> {args.output}")
-    blockers: Dict[str, int] = {}
-    for h in hosts:
-        for m in h["blocking_methods"]:
-            blockers[m] = blockers.get(m, 0) + 1
-    print("most common blockers:", ", ".join(f"{k} ({v})" for k, v in sorted(blockers.items(), key=lambda kv: -kv[1])[:12]))
-    if args.report:
-        for h in hosts:
-            if not h["enabled"]:
-                print(f"  {h['jd_class']}: {', '.join(h['blocking_methods']) or ', '.join(h['notes'])}")
+    keys = list(TEMPLATES) if args.template == "all" else [args.template]
+    if args.output and len(keys) > 1:
+        print("--output needs a single --template", file=sys.stderr)
+        return 2
+    for key in keys:
+        convert_template(args.svn_trunk, key, args.output, args.report)
     return 0
 
 

@@ -10,6 +10,7 @@ import urllib.parse
 from typing import Dict
 
 FILE_ID = "abcdefghij12"
+JS_FILE_ID = "kkkkkkkkkk12"  # Katfile style: download1 parameters only in JS variables
 OFFLINE_ID = "zzzzzzzzzz99"
 FILE_NAME = "test-file.bin"
 FILE_DATA = hashlib.sha256(b"seed").digest() * 131072  # 4 MiB
@@ -23,6 +24,7 @@ CAPTCHA_SPANS = (
 class Handler(http.server.BaseHTTPRequestHandler):
     server_version = "fake/1.0"
     counters: Dict[str, int] = {}
+    last_forms: list = []
 
     def log_message(self, *args):  # silence
         pass
@@ -64,14 +66,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self._send(200, b"<html><body><h2>File Not Found</h2></body></html>")
         if path.startswith("/" + FILE_ID):
             return self._send(200, self._page1().encode())
+        if path.startswith("/" + JS_FILE_ID):
+            return self._send(200, self._page1_js().encode())
         return self._send(404, b"not found")
 
     def do_POST(self):
         length = int(self.headers.get("Content-Length", 0))
         form = urllib.parse.parse_qs(self.rfile.read(length).decode())
         op = form.get("op", [""])[0]
+        Handler.last_forms.append(form)
         if op == "download1":
-            assert form.get("id") == [FILE_ID], form
+            assert form.get("id") in ([FILE_ID], [JS_FILE_ID]), form
             assert "method_free" in form, form
             return self._send(200, self._page2().encode())
         if op == "download2":
@@ -101,6 +106,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
 <input type="submit" name="method_free" value="Free Download">
 <input type="submit" name="method_premium" value="Premium Download">
 </form></body></html>"""
+
+    @staticmethod
+    def _page1_js() -> str:
+        return f"""<html><body><h2>Download File <span>{FILE_NAME}</span></h2>
+<script>var FILE_ID = "{JS_FILE_ID}"; var REFERER = ""; var USR_LOGIN = ""; var FNAME = "{FILE_NAME}";
+var POST_URL = window.location.href.split('#')[0];</script>
+<button onclick="go()">Free download</button></body></html>"""
 
     @staticmethod
     def _page2() -> str:

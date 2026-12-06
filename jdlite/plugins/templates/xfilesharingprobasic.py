@@ -12,7 +12,7 @@ Not ported yet: account login/premium, the XFS API mode, official video
 download (``/d/<fuid>``), HLS streams, mass link check over API.
 
 The ~316 JD subclasses are mostly configuration (domains + a few
-overridden flags). ``tools/convert_xfs.py`` turns them into JSON, and
+overridden flags). ``tools/convert_templates.py`` turns them into JSON, and
 ``make_xfs_plugin`` builds one Python class per entry.
 """
 
@@ -65,7 +65,7 @@ class URLType:
 
 
 class XFileSharingProBasic(PluginForHost):
-    #: values of overridden config methods, from tools/convert_xfs.py
+    #: values of overridden config methods, from tools/convert_templates.py
     OVERRIDES: ClassVar[Dict[str, Any]] = {}
     #: name of the JD class this was generated from
     JD_CLASS: ClassVar[str] = ""
@@ -699,13 +699,34 @@ class XFileSharingProBasic(PluginForHost):
         url = link.getStringProperty(prop)
         if not url:
             return False
-        dl = self.openDownload(link, url, self.isResumeable(link, account), self.getMaxChunks(account))
-        if self.looksLikeDownloadableContent(dl.getConnection()):
-            dl.startDownload()
-            return True
-        dl.getConnection().disconnect()
-        link.removeProperty(prop)
-        return False
+        # like JD's checkDirectLinkAndSetFilesize: check with a cloned browser (keeps self.br's referer/state
+        # clean) and a HEAD request (does not use up one-time free links)
+        br2 = self.br.cloneBrowser()
+        if self.cfg("supportsHEADRequestForDirecturlCheck", True):
+            request = br2.createHeadRequest(url)
+        else:
+            request = br2.createGetRequest(url)
+        request.headers.put("Accept-Encoding", "identity")
+        try:
+            con = br2.openRequestConnection(request, follow_redirects=True)
+        except Exception as e:  # noqa: BLE001 - a stored URL is only an optimisation
+            self.logger.info("Stored directurl check failed: %s", e)
+            link.removeProperty(prop)
+            return False
+        con.disconnect()
+        if con.getResponseCode() == 503:
+            raise PluginException(LinkStatus.ERROR_HOSTER_TEMPORARILY_UNAVAILABLE, "Server error 503 connection limit reached", 15 * 60 * 1000)
+        if not self.looksLikeDownloadableContent(con):
+            self.logger.info("Stored directurl is not valid any more")
+            link.removeProperty(prop)
+            return False
+        dl = self.openDownload(link, url, self.isResumeable(link, account), self.getMaxChunks(account), browser=br2)
+        if not self.looksLikeDownloadableContent(dl.getConnection()):
+            dl.getConnection().disconnect()
+            link.removeProperty(prop)
+            return False
+        dl.startDownload()
+        return True
 
     def doFree(self, link: DownloadLink, account: Optional[Account]) -> None:
         if self.attemptStoredDownloadurlDownload(link, account):

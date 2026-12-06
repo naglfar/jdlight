@@ -40,28 +40,42 @@ jdlite/
                (br.getPage, containsHTML …) so that ported plugins read almost
                line by line like the original.
   plugins/
-    hoster/        individual plugins (DirectHTTP, MEGA)
-    templates/     ported JD base classes (so far XFileSharingProBasic)
-    data/          hoster data generated from the JD sources (xfs_hosts.json)
+    hoster/        individual plugins (DirectHTTP, MEGA, Katfile, Rapidgator, rapidshare.io)
+    templates/     ported JD base classes (XFileSharingProBasic, YetiShareCore)
+    data/          hoster data generated from the JD sources (xfs_hosts.json, yetishare_hosts.json)
     registry.py    URL -> plugin
   core/        download engine (resume, chunks, speed limit), queue,
                linkgrabber, settings
   gui/         main window, table models, captcha dialogs (QtWebEngine)
 tools/
-  convert_xfs.py   JD subclasses of XFileSharingProBasic -> JSON
+  convert_templates.py   JD subclasses of XFileSharingProBasic / YetiShareCore -> JSON
 ```
 
 ### Importing plugins from JDownloader
 
 ```bash
-uv run python tools/convert_xfs.py ~/coding/jdownloader_mirror/svn_trunk --report
+uv run python tools/convert_templates.py ~/coding/jdownloader_mirror/svn_trunk --report
 ```
 
-The converter reads all 316 `extends XFileSharingProBasic` classes, takes over
-domains and constant configuration overrides, and marks classes with custom
-logic (e.g. overridden `scanInfo`, `checkErrors`, `getDllink`) as "needs manual
-porting". Current state: **156 hosters enabled automatically**, 160 need manual
-work (most common blockers: `scanInfo` 74×, `checkErrors` 40×, `isOffline` 35×).
+The converter reads all JD hoster classes that extend a ported template, takes
+over domains and constant configuration overrides, and marks classes with
+custom logic (e.g. overridden `scanInfo`, `checkErrors`, `getDllink`) as "needs
+manual porting". Hand-ported plugins (`JD_CLASS`) take precedence over generated
+entries. Current state:
+
+| Template | JD plugins | enabled automatically | need manual work |
+|---|---|---|---|
+| XFileSharingProBasic | 316 | 156 | 160 (most common: `scanInfo` 74×, `checkErrors` 40×) |
+| YetiShareCore | 85 | 53 | 32 (most common: custom URL pattern 19×, `getContinueLink` 7×) |
+
+### Proxy / Cloudflare (FlareSolverr)
+
+Settings → Proxy: a proxy URL (`http://`, `socks5h://`), an optional list of host
+patterns that use it (`katfile.*, rapidshare.io`; subdomains included, empty = all
+hosts), an extra CA certificate and TLS verification. For a FlareSolverr setup
+behind mitmproxy use `http://127.0.0.1:8080` and the mitmproxy CA
+(`mitmproxy-ca-cert.pem`); the CA is only used for connections through the proxy.
+The CLI accepts `--proxy` and `--ca-file`.
 
 ### Web captchas
 
@@ -73,8 +87,9 @@ password prompts use a simple dialog.
 ## Prototype status
 
 Working (covered by tests against a local XFS imitation): linkgrabber with
-online check, XFS free download (download1 → download2, wait time, password,
+online check, XFS and YetiShare free download (download1 → download2, wait time, password,
 captcha), MEGA public file links (decryption while downloading + MAC check),
+Rapidgator free download (timer, wait, Turnstile/reCaptcha),
 DirectHTTP, multi-chunk download, resume after abort, speed limit,
 persistence of the download list.
 

@@ -16,6 +16,7 @@ from typing import Dict, Iterator, List, Optional, Union
 
 import requests
 
+from . import network
 from .form import Form, MethodType
 from .regex import Regex
 
@@ -296,8 +297,20 @@ class Browser:
         for k, v in request.headers.items():
             headers.put(k, v)
         follow = self.follow_redirects if follow_redirects is None else follow_redirects
-        proxies = {"http": self.proxy, "https": self.proxy} if self.proxy else None
-        log.debug("%s %s", request.method, request.url)
+        host = urllib.parse.urlsplit(request.url).hostname
+        net = network.get()
+        if self.proxy:
+            proxies = {"http": self.proxy, "https": self.proxy}
+        else:
+            # explicit empty mapping so that environment proxies do not sneak in for excluded hosts
+            proxies = net.proxies_for(host) or {"http": "", "https": ""}
+        if not net.verify_tls:
+            verify = False
+        elif net.ca_file and proxies.get("https"):
+            verify = network.combined_ca_bundle(net.ca_file)
+        else:
+            verify = True
+        log.debug("%s %s%s", request.method, request.url, " (proxy)" if proxies.get("https") else "")
         response = self.session.request(
             request.method,
             request.url,
@@ -307,6 +320,7 @@ class Browser:
             stream=True,
             timeout=(self.connect_timeout, self.read_timeout),
             proxies=proxies,
+            verify=verify,
         )
         request.response = response
         request.requested = True

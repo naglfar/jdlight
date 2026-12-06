@@ -27,6 +27,7 @@ def run_gui() -> int:
     app.setApplicationName("jdlite")
     app.setDesktopFileName("jdlite")
     settings = Settings.load()
+    settings.apply_network()
     registry = PluginRegistry.default()
     solver = QtCaptchaSolver()
     controller = DownloadController(registry, settings, solver, state_file=str(data_dir() / "downloads.json"))
@@ -37,7 +38,7 @@ def run_gui() -> int:
     return app.exec()
 
 
-def run_cli(urls, target: str) -> int:
+def run_cli(urls, target: str, proxy=None, ca_file=None) -> int:
     """Minimal headless mode: check and download the given URLs (no captcha support)."""
     import time
 
@@ -47,7 +48,13 @@ def run_cli(urls, target: str) -> int:
     from .plugins.registry import PluginRegistry
     from .runtime.link import FilePackage
 
-    settings = Settings(download_dir=target)
+    settings = Settings.load()
+    settings.download_dir = target
+    if proxy is not None:
+        settings.proxy, settings.proxy_hosts = proxy, ""
+    if ca_file is not None:
+        settings.proxy_ca_file = ca_file
+    settings.apply_network()
     registry = PluginRegistry.default()
     grabber = LinkGrabber(registry)
     added = grabber.add_text("\n".join(urls))
@@ -79,11 +86,13 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="jdlite")
     ap.add_argument("--cli", nargs="+", metavar="URL", help="download without GUI")
     ap.add_argument("-o", "--output", default=".", help="target folder for --cli")
+    ap.add_argument("--proxy", help="proxy URL for --cli (overrides the settings; '' = direct)")
+    ap.add_argument("--ca-file", help="extra CA certificate for a TLS-intercepting proxy")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args(argv)
     _setup_logging(args.verbose)
     if args.cli:
-        return run_cli(args.cli, args.output)
+        return run_cli(args.cli, args.output, args.proxy, args.ca_file)
     return run_gui()
 
 
