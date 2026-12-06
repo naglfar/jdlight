@@ -41,6 +41,11 @@ A compiled binary freezes the plugin state; JDownloader's strength is daily plug
 - [ ] Not ported yet: accounts/premium, XFS API mode, official video download, HLS,
       crawler plugins (`PluginForDecrypt`), other templates (KernelVideoSharing, YetiShare, …).
 
+## MEGA
+
+- [ ] Folder links (`#F!…`, `/folder/…`) need the MEGA crawler plugin (`jd.plugins.decrypter.MegaConz`).
+- [ ] Accounts (login, quota info), preview fallback for blocked files, asking for a missing key.
+
 ## Other
 
 - [x] License: GPL-3.0-or-later (ported plugin logic is derived from JDownloader, GPLv3 or later).

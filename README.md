@@ -40,7 +40,7 @@ jdlite/
                (br.getPage, containsHTML …) so that ported plugins read almost
                line by line like the original.
   plugins/
-    hoster/        individual plugins (so far DirectHTTP)
+    hoster/        individual plugins (DirectHTTP, MEGA)
     templates/     ported JD base classes (so far XFileSharingProBasic)
     data/          hoster data generated from the JD sources (xfs_hosts.json)
     registry.py    URL -> plugin
@@ -74,7 +74,8 @@ password prompts use a simple dialog.
 
 Working (covered by tests against a local XFS imitation): linkgrabber with
 online check, XFS free download (download1 → download2, wait time, password,
-captcha), DirectHTTP, multi-chunk download, resume after abort, speed limit,
+captcha), MEGA public file links (decryption while downloading + MAC check),
+DirectHTTP, multi-chunk download, resume after abort, speed limit,
 persistence of the download list.
 
 Not ported yet: accounts/premium, XFS API mode, official video download and

@@ -256,7 +256,7 @@ class DownloadController:
             self._changed()
             target = it.package.download_directory or self.settings.download_dir
             downloader = HttpDownloader(dl, target, it.progress, abort, self.limiter, self.settings.chunks)
-            it.file_path = downloader.run()
+            it.file_path = dl.final_path = downloader.run()
 
         env = PluginEnvironment(captcha_solver=_SolverProxy(), abort=abort, on_wait=on_wait,
                                 download_handler=handle_download, is_download=True)

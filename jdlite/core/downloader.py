@@ -249,6 +249,8 @@ class HttpDownloader:
                 if con.getResponseCode() != 206:
                     raise PluginException(LinkStatus.ERROR_DOWNLOAD_INCOMPLETE,
                                           f"Range request answered with {con.getResponseCode()}", 30_000)
+            factory = self.dl.transform_factory
+            transform = factory(chunk.start + chunk.done) if factory is not None else None
             with open(part_path, "r+b") as fh:
                 fh.seek(chunk.start + chunk.done)
                 for data in con.iter_content(_BUF):
@@ -256,7 +258,7 @@ class HttpDownloader:
                         break
                     if chunk.end >= 0 and len(data) > chunk.remaining:
                         data = data[: chunk.remaining]
-                    fh.write(data)
+                    fh.write(transform.update(data) if transform is not None else data)
                     with self._lock:
                         chunk.done += len(data)
                     self.progress.add(len(data))

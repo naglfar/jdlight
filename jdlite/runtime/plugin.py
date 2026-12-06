@@ -41,6 +41,13 @@ class PluginEnvironment:
     is_download: bool = False
 
 
+class StreamTransform:
+    """Transforms downloaded bytes before they are written (e.g. decryption)."""
+
+    def update(self, data: bytes) -> bytes:
+        raise NotImplementedError
+
+
 class DownloadInterface:
     """What ``openDownload`` returns; mirrors JD's ``dl`` object."""
 
@@ -53,6 +60,11 @@ class DownloadInterface:
         self.connection = connection
         self.resumable = resumable
         self.max_chunks = max_chunks
+        #: optional factory ``offset -> StreamTransform``; called once per connection with the
+        #: absolute file offset the connection starts at (must support random access, e.g. AES-CTR)
+        self.transform_factory: Optional[Callable[[int], StreamTransform]] = None
+        #: set by the download handler once the file is complete
+        self.final_path: Optional[str] = None
 
     def getConnection(self) -> URLConnection:
         return self.connection
