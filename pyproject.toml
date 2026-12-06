@@ -1,0 +1,32 @@
+[project]
+name = "jdlite"
+version = "0.1.0"
+description = "Lightweight Qt download manager that runs ported JDownloader plugins"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = [
+    "pyside6>=6.6",
+    "regex>=2024.5",
+    "requests>=2.31",
+]
+
+[project.scripts]
+jdlite = "jdlite.__main__:main"
+
+[dependency-groups]
+dev = [
+    "nuitka>=4.4.1",
+    "pytest>=8",
+]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,91 @@
+"""Entry point: ``python -m jdlite`` (GUI) or ``python -m jdlite --cli URL...``."""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+
+
+def _setup_logging(verbose: bool) -> None:
+    logging.basicConfig(level=logging.DEBUG if verbose else logging.INFO,
+                        format="%(asctime)s %(levelname)-7s %(name)s: %(message)s")
+    logging.getLogger("urllib3").setLevel(logging.WARNING)
+
+
+def run_gui() -> int:
+    from PySide6.QtWidgets import QApplication
+
+    from .core.controller import DownloadController
+    from .core.linkgrabber import LinkGrabber
+    from .core.settings import Settings, data_dir
+    from .gui.captcha import QtCaptchaSolver
+    from .gui.main_window import MainWindow
+    from .plugins.registry import PluginRegistry
+
+    app = QApplication(sys.argv)
+    app.setApplicationName("jdlite")
+    app.setDesktopFileName("jdlite")
+    settings = Settings.load()
+    registry = PluginRegistry.default()
+    solver = QtCaptchaSolver()
+    controller = DownloadController(registry, settings, solver, state_file=str(data_dir() / "downloads.json"))
+    controller.load()
+    grabber = LinkGrabber(registry, settings.linkcheck_threads)
+    window = MainWindow(controller, grabber, settings, solver, len(registry))
+    window.show()
+    return app.exec()
+
+
+def run_cli(urls, target: str) -> int:
+    """Minimal headless mode: check and download the given URLs (no captcha support)."""
+    import time
+
+    from .core.controller import DownloadController, State
+    from .core.linkgrabber import CheckState, LinkGrabber, guess_package_name
+    from .core.settings import Settings
+    from .plugins.registry import PluginRegistry
+    from .runtime.link import FilePackage
+
+    settings = Settings(download_dir=target)
+    registry = PluginRegistry.default()
+    grabber = LinkGrabber(registry)
+    added = grabber.add_text("\n".join(urls))
+    if not added:
+        print("No supported links.")
+        return 1
+    while any(c.state == CheckState.PENDING for c in grabber.links):
+        time.sleep(0.2)
+    for c in grabber.links:
+        print(f"{c.state.value:12} {c.link.getName()}  ({c.link.getDownloadSize()} B)  {c.message}")
+    controller = DownloadController(registry, settings)
+    links = grabber.take([c for c in grabber.links if c.state != CheckState.OFFLINE])
+    controller.add(links, FilePackage(guess_package_name(links)))
+    final = {State.FINISHED, State.FAILED, State.OFFLINE}
+    while not all(it.state in final for it in controller.items):
+        time.sleep(1)
+        for it in controller.items:
+            if it.state == State.DOWNLOADING and it.progress:
+                print(f"\r{it.link.getName()}: {it.progress.loaded}/{it.progress.total}", end="", flush=True)
+    print()
+    for it in controller.items:
+        print(f"{it.state.value:12} {it.link.getName()} {it.file_path or it.message}")
+    controller.shutdown()
+    grabber.shutdown()
+    return 0 if all(it.state == State.FINISHED for it in controller.items) else 1
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="jdlite")
+    ap.add_argument("--cli", nargs="+", metavar="URL", help="download without GUI")
+    ap.add_argument("-o", "--output", default=".", help="target folder for --cli")
+    ap.add_argument("-v", "--verbose", action="store_true")
+    args = ap.parse_args(argv)
+    _setup_logging(args.verbose)
+    if args.cli:
+        return run_cli(args.cli, args.output)
+    return run_gui()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
