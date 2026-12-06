@@ -42,6 +42,9 @@ class Settings:
     #: extra CA certificate (PEM) for TLS-intercepting proxies such as mitmproxy
     proxy_ca_file: str = ""
     verify_tls: bool = True
+    #: FlareSolverr endpoint for solving Cloudflare/DDoS-Guard challenges, e.g. http://localhost:8191/v1
+    flaresolverr_url: str = ""
+    flaresolverr_timeout_s: int = 60
 
     def __post_init__(self) -> None:
         if not self.download_dir:
@@ -62,7 +65,9 @@ class Settings:
 
         hosts = [h.strip() for h in self.proxy_hosts.replace(";", ",").split(",") if h.strip()]
         return NetworkConfig(proxy=self.proxy.strip(), proxy_hosts=hosts,
-                             ca_file=os.path.expanduser(self.proxy_ca_file.strip()), verify_tls=self.verify_tls)
+                             ca_file=os.path.expanduser(self.proxy_ca_file.strip()), verify_tls=self.verify_tls,
+                             flaresolverr_url=self.flaresolverr_url.strip(),
+                             flaresolverr_timeout_ms=max(10, int(self.flaresolverr_timeout_s)) * 1000)
 
     def apply_network(self) -> None:
         """Make the proxy/TLS settings effective for all browsers."""

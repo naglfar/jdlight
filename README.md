@@ -68,14 +68,25 @@ entries. Current state:
 | XFileSharingProBasic | 316 | 156 | 160 (most common: `scanInfo` 74×, `checkErrors` 40×) |
 | YetiShareCore | 85 | 53 | 32 (most common: custom URL pattern 19×, `getContinueLink` 7×) |
 
-### Proxy / Cloudflare (FlareSolverr)
+### Cloudflare / DDoS-Guard (FlareSolverr)
+
+Settings → Cloudflare / DDoS-Guard: enter the FlareSolverr endpoint, e.g.
+`http://localhost:8191/v1` (the *Test* button checks it). When a site answers with
+a Cloudflare or DDoS-Guard challenge, jdlite asks FlareSolverr to solve it, stores
+the clearance cookies and FlareSolverr's User-Agent per host, applies them to all
+following requests to that host (all plugins and download connections) and repeats
+the request. If the site still blocks (e.g. TLS fingerprinting), GET requests fall
+back to the HTML rendered by FlareSolverr. When a proxy is used for the host, it is
+passed on to FlareSolverr so that the clearance matches the IP. CLI: `--flaresolverr URL`.
+
+FlareSolverr must be reachable from jdlite, e.g. `docker run -p 8191:8191 ghcr.io/flaresolverr/flaresolverr`.
+
+### Proxy
 
 Settings → Proxy: a proxy URL (`http://`, `socks5h://`), an optional list of host
 patterns that use it (`katfile.*, rapidshare.io`; subdomains included, empty = all
-hosts), an extra CA certificate and TLS verification. For a FlareSolverr setup
-behind mitmproxy use `http://127.0.0.1:8080` and the mitmproxy CA
-(`mitmproxy-ca-cert.pem`); the CA is only used for connections through the proxy.
-The CLI accepts `--proxy` and `--ca-file`.
+hosts), an extra CA certificate for TLS-intercepting proxies (e.g. a mitmproxy) and
+TLS verification. The CLI accepts `--proxy` and `--ca-file`.
 
 ### Web captchas
 

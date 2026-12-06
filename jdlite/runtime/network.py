@@ -24,6 +24,9 @@ class NetworkConfig:
     ca_file: str = ""
     #: False disables TLS certificate verification completely (not recommended)
     verify_tls: bool = True
+    #: FlareSolverr endpoint, e.g. "http://localhost:8191/v1"; empty = no direct FlareSolverr support
+    flaresolverr_url: str = ""
+    flaresolverr_timeout_ms: int = 60_000
 
     def uses_proxy_for(self, host: Optional[str]) -> bool:
         if not self.proxy:

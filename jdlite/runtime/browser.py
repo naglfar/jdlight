@@ -11,12 +11,13 @@ import email.message
 import logging
 import re
 import threading
+import time
 import urllib.parse
 from typing import Dict, Iterator, List, Optional, Union
 
 import requests
 
-from . import network
+from . import flaresolverr, network
 from .form import Form, MethodType
 from .regex import Regex
 
@@ -290,14 +291,17 @@ class Browser:
     # ---- request execution -----------------------------------------------
     def openRequestConnection(self, request: Request, follow_redirects: Optional[bool] = None) -> URLConnection:
         self._check_abort()
-        headers = Headers(self.headers)
-        referer = self.current_url or (self.request.getUrl() if self.request else None)
-        if referer and headers.getValue("Referer") is None:
-            headers.put("Referer", referer)
-        for k, v in request.headers.items():
-            headers.put(k, v)
         follow = self.follow_redirects if follow_redirects is None else follow_redirects
-        host = urllib.parse.urlsplit(request.url).hostname
+        started = time.time()
+        response = self._send(request, follow)
+        response = self._handle_challenge(request, response, follow, started)
+        request.response = response
+        request.requested = True
+        self.request = request
+        self.current_url = None
+        return URLConnection(response, request)
+
+    def _connection_settings(self, host: Optional[str]):
         net = network.get()
         if self.proxy:
             proxies = {"http": self.proxy, "https": self.proxy}
@@ -310,8 +314,26 @@ class Browser:
             verify = network.combined_ca_bundle(net.ca_file)
         else:
             verify = True
+        return net, proxies, verify
+
+    def _send(self, request: Request, follow: bool) -> requests.Response:
+        headers = Headers(self.headers)
+        referer = self.current_url or (self.request.getUrl() if self.request else None)
+        if referer and headers.getValue("Referer") is None:
+            headers.put("Referer", referer)
+        for k, v in request.headers.items():
+            headers.put(k, v)
+        host = urllib.parse.urlsplit(request.url).hostname
+        net, proxies, verify = self._connection_settings(host)
+        if net.flaresolverr_url:
+            clearance = flaresolverr.STORE.lookup(host)
+            if clearance is not None:
+                # clearance cookies are bound to FlareSolverr's User-Agent
+                headers.put("User-Agent", clearance.user_agent)
+                for name, value in clearance.cookies.items():
+                    self.session.cookies.set(name, value, domain="." + clearance.host, path="/")
         log.debug("%s %s%s", request.method, request.url, " (proxy)" if proxies.get("https") else "")
-        response = self.session.request(
+        return self.session.request(
             request.method,
             request.url,
             data=request.body.encode("utf-8") if isinstance(request.body, str) else request.body,
@@ -322,11 +344,43 @@ class Browser:
             proxies=proxies,
             verify=verify,
         )
-        request.response = response
-        request.requested = True
-        self.request = request
-        self.current_url = None
-        return URLConnection(response, request)
+
+    def _handle_challenge(self, request: Request, response: requests.Response, follow: bool,
+                          started: float) -> requests.Response:
+        """Solve a Cloudflare/DDoS-Guard challenge via FlareSolverr and repeat the request."""
+        net = network.get()
+        if not net.flaresolverr_url or not flaresolverr.maybe_challenge(response.status_code, response.headers):
+            return response
+        if not flaresolverr.is_challenge(response.status_code, response.headers, response.text):
+            return response
+        parts = urllib.parse.urlsplit(response.url)
+        host = parts.hostname or ""
+        _, proxies, _ = self._connection_settings(host)
+        with flaresolverr.STORE.lock_for(host):
+            clearance = flaresolverr.STORE.lookup(host)
+            # a clearance created after this request was sent was unknown to it -> just repeat
+            if clearance is None or clearance.created < started:
+                solve_url = response.url if request.method == "GET" else f"{parts.scheme}://{parts.netloc}/"
+                log.info("Challenge on %s - asking FlareSolverr", host)
+                client = flaresolverr.FlareSolverrClient(net.flaresolverr_url, net.flaresolverr_timeout_ms)
+                try:
+                    clearance = client.solve(solve_url, host, proxies.get("https") or None)
+                except flaresolverr.FlareSolverrError as e:
+                    log.warning("FlareSolverr failed for %s: %s", host, e)
+                    return response
+                flaresolverr.STORE.put(clearance)
+                log.info("Challenge on %s solved (%d cookies)", host, len(clearance.cookies))
+        response.close()
+        retry = self._send(request, follow)
+        if not flaresolverr.maybe_challenge(retry.status_code, retry.headers) or \
+                not flaresolverr.is_challenge(retry.status_code, retry.headers, retry.text):
+            return retry
+        if request.method == "GET" and clearance.html and clearance.url.rstrip("/") == response.url.rstrip("/"):
+            log.warning("%s: still blocked after clearance - using the page rendered by FlareSolverr", host)
+            retry.close()
+            return _synthetic_response(clearance.url, clearance.status, clearance.html, request)
+        log.warning("%s: blocked despite clearance (TLS fingerprinting?)", host)
+        return retry
 
     def followConnection(self, ignore_errors: bool = True) -> str:
         if self.request is None or self.request.response is None:
@@ -513,3 +567,22 @@ def _decode_body(data: bytes, resp: requests.Response, custom_charset: Optional[
         return data.decode(charset, errors="replace")
     except LookupError:
         return data.decode("utf-8", errors="replace")
+
+
+def _synthetic_response(url: str, status: int, html: str, request: Request) -> requests.Response:
+    """A requests.Response carrying HTML that FlareSolverr rendered."""
+    import io
+
+    from requests.structures import CaseInsensitiveDict
+    from urllib3.response import HTTPResponse
+
+    body = html.encode("utf-8")
+    resp = requests.Response()
+    resp.status_code = status
+    resp.url = url
+    resp.reason = "OK" if status == 200 else ""
+    resp.headers = CaseInsensitiveDict({"Content-Type": "text/html; charset=utf-8",
+                                                            "Content-Length": str(len(body))})
+    resp.raw = HTTPResponse(body=io.BytesIO(body), headers=dict(resp.headers), status=status, preload_content=False)
+    resp.encoding = "utf-8"
+    return resp

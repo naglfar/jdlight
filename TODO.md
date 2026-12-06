@@ -52,6 +52,11 @@ A compiled binary freezes the plugin state; JDownloader's strength is daily plug
 - [ ] Folder links (`#F!…`, `/folder/…`) need the MEGA crawler plugin (`jd.plugins.decrypter.MegaConz`).
 - [ ] Accounts (login, quota info), preview fallback for blocked files, asking for a missing key.
 
+## FlareSolverr
+
+- [ ] Optionally use FlareSolverr sessions (`sessions.create`) to keep one browser per host.
+- [ ] Show "solving Cloudflare challenge" in the status column while FlareSolverr works.
+
 ## Other
 
 - [x] License: GPL-3.0-or-later (ported plugin logic is derived from JDownloader, GPLv3 or later).

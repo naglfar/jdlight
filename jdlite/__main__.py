@@ -38,7 +38,7 @@ def run_gui() -> int:
     return app.exec()
 
 
-def run_cli(urls, target: str, proxy=None, ca_file=None) -> int:
+def run_cli(urls, target: str, proxy=None, ca_file=None, flaresolverr=None) -> int:
     """Minimal headless mode: check and download the given URLs (no captcha support)."""
     import time
 
@@ -54,6 +54,8 @@ def run_cli(urls, target: str, proxy=None, ca_file=None) -> int:
         settings.proxy, settings.proxy_hosts = proxy, ""
     if ca_file is not None:
         settings.proxy_ca_file = ca_file
+    if flaresolverr is not None:
+        settings.flaresolverr_url = flaresolverr
     settings.apply_network()
     registry = PluginRegistry.default()
     grabber = LinkGrabber(registry)
@@ -88,11 +90,12 @@ def main(argv=None) -> int:
     ap.add_argument("-o", "--output", default=".", help="target folder for --cli")
     ap.add_argument("--proxy", help="proxy URL for --cli (overrides the settings; '' = direct)")
     ap.add_argument("--ca-file", help="extra CA certificate for a TLS-intercepting proxy")
+    ap.add_argument("--flaresolverr", help="FlareSolverr URL for --cli, e.g. http://localhost:8191/v1 ('' = off)")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args(argv)
     _setup_logging(args.verbose)
     if args.cli:
-        return run_cli(args.cli, args.output, args.proxy, args.ca_file)
+        return run_cli(args.cli, args.output, args.proxy, args.ca_file, args.flaresolverr)
     return run_gui()
 
 
