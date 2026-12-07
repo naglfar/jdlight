@@ -7,16 +7,28 @@ from PySide6.QtWidgets import QAbstractItemView, QApplication, QHeaderView, QSty
     QStyleOptionProgressBar, QTreeView
 
 from ..core.controller import Category, category_of
+from .fusion import LIST_FONT_DELTA, ROW_PADDING, header_style, scaled_font, uses_fusion
 from .models import SORT_ROLE, PackageTreeModel
 
 
-class ProgressDelegate(QStyledItemDelegate):
+class RowDelegate(QStyledItemDelegate):
+    """Default delegate; taller rows under Fusion."""
+
+    def sizeHint(self, option, index):
+        size = super().sizeHint(option, index)
+        if uses_fusion():  # desktop styles such as Breeze already use roomy rows
+            size.setHeight(size.height() + ROW_PADDING)
+        return size
+
+
+class ProgressDelegate(RowDelegate):
     def paint(self, painter, option, index):
         value = index.data(Qt.DisplayRole)
         if not isinstance(value, int):
             return super().paint(painter, option, index)
         bar = QStyleOptionProgressBar()
-        bar.rect = option.rect.adjusted(2, 3, -2, -3)
+        pad = 3 + (ROW_PADDING // 2 if uses_fusion() else 0)
+        bar.rect = option.rect.adjusted(2, pad, -2, -pad)
         bar.minimum, bar.maximum, bar.progress = 0, 100, value
         bar.text = f"{value} %"
         bar.textVisible = True
@@ -107,8 +119,16 @@ class TreeState:
                     selection.select(child, QItemSelectionModel.Select | QItemSelectionModel.Rows)
 
 
+def style_list(view) -> None:
+    """Common look of the lists: slightly larger font, taller rows, roomier headers."""
+    view.setFont(scaled_font(view, LIST_FONT_DELTA))
+    view.setItemDelegate(RowDelegate(view))
+    view.header().setStyleSheet(header_style())
+
+
 def make_tree(model: PackageTreeModel) -> QTreeView:
     view = QTreeView()
+    style_list(view)
     proxy = PackageFilterProxy(view)
     proxy.setSourceModel(model)
     view.setModel(proxy)

@@ -8,7 +8,10 @@ license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "cryptography>=51.0.1",
-    "pyside6>=6.6",
+    # On Linux jdlite uses the distribution's PySide6 (built against the system Qt), so that the
+    # desktop's Qt style (e.g. KDE Breeze) and platform integration apply. The venv must be created
+    # with access to system packages: uv venv --system-site-packages
+    "pyside6>=6.6; sys_platform != 'linux'",
     "regex>=2024.5",
     "requests[socks]>=2.31",
 ]

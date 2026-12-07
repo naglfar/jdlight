@@ -48,7 +48,7 @@ def test_ctrl_m_toggles_menubar_and_hamburger(window):
     app.processEvents()
     assert not w.menuBar().isVisible() and w._menu_button_action.isVisible()
     # the button shows exactly the menu bar's menus, nothing else
-    assert [a.menu() for a in w.menu_button.menu().actions()] == w._menus
+    assert [a.menu() for a in w._hamburger_menu.actions()] == w._menus
     QTest.keyClick(w, Qt.Key_M, Qt.ControlModifier)
     app.processEvents()
     assert w.menuBar().isVisible() and not w._menu_button_action.isVisible()
@@ -140,7 +140,7 @@ def test_start_and_pause_use_the_selection(window):
 def test_speed_limit_menu_in_status_bar(window):
     make, app = window
     w = make()
-    [act] = [a for a in w.speed_button.menu().actions() if a.text() == "512.00 KiB/s"]
+    [act] = [a for a in w._limit_menu.actions() if a.text() == "512.00 KiB/s"]
     act.trigger()
     assert w.settings.speed_limit_kib == 512 and w.controller.limiter.limit_bps == 512 * 1024
     assert "limit 512.00 KiB/s" in w.speed_button.text()
@@ -179,3 +179,21 @@ def test_add_links_dialog(window, tmp_path):
     [item] = w.controller.items
     assert item.package.base_directory == str(tmp_path / "elsewhere")
     assert w.controller.target_dir(item) == str(tmp_path / "elsewhere" / "test-file")
+
+
+def test_opening_the_window_does_not_write_settings(window, tmp_path):
+    from jdlite.core.settings import config_dir
+
+    make, app = window
+    make()
+    assert not (config_dir() / "settings.json").exists()
+
+
+def test_closing_the_window_does_not_change_toolbar_setting(window):
+    from jdlite.core.settings import Settings
+
+    make, app = window
+    w = make()
+    w.hide()  # Qt hides the toolbar with the window -> must not be saved as "toolbar off"
+    app.processEvents()
+    assert Settings.load().show_toolbar is True

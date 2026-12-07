@@ -17,6 +17,16 @@ can be renamed (F2) or unticked, and adds them to the list.
 
 The project is managed with [uv](https://docs.astral.sh/uv/).
 
+On Linux jdlite uses the **PySide6 of your distribution**, built against the system Qt.
+Only that Qt can load the desktop's Qt style and platform integration (e.g. KDE Breeze,
+colour scheme, icons, file dialogs); the PySide6 wheels from PyPI bring their own Qt and
+always fall back to Qt's Fusion style. On Windows and macOS PySide6 comes from PyPI.
+
+```bash
+sudo pacman -S pyside6 qt6-webengine     # Arch/Manjaro; Debian/Ubuntu: python3-pyside6.*
+uv venv --system-site-packages           # Linux: the venv must see the system PySide6
+```
+
 ```bash
 uv sync                          # create .venv and install all dependencies (incl. dev group)
 uv run jdlite                    # start the GUI
@@ -33,7 +43,11 @@ packaging/build_nuitka.sh            # -> build/nuitka/launcher.dist/jdlite.bin
 ```
 
 The result is a self-contained folder (~440 MB, of which ~250 MB is QtWebEngine/Chromium)
-that runs without a Python installation.
+that runs without a Python installation. On Linux the script builds in its own environment
+(`build/venv-nuitka`) with the PySide6 wheel from PyPI: Nuitka does not bundle the system Qt,
+so a binary built from the system PySide6 would only run where exactly that Qt is installed.
+The portable binary therefore uses Qt's Fusion style; for the native KDE look a distribution
+package or a Flatpak with the KDE runtime is the better way to ship jdlite.
 
 Downloads are stored in `<download folder>/<package name>/` (can be switched off in the settings).
 

@@ -45,8 +45,8 @@ class Category(enum.Enum):
     """Filter groups of the download list."""
 
     ALL = "All"
-    ACTIVE = "Active"
     WAITING = "Waiting"
+    ACTIVE = "Active"
     FINISHED = "Finished"
     FAILED = "Failed"
 

@@ -7,7 +7,7 @@ import threading
 from typing import List, Optional
 
 from PySide6.QtCore import QEvent, QModelIndex, Qt, QTimer, QUrl
-from PySide6.QtGui import QAction, QDesktopServices, QGuiApplication, QKeySequence
+from PySide6.QtGui import QAction, QDesktopServices, QGuiApplication, QIcon, QKeySequence
 from PySide6.QtWidgets import (QApplication, QDialog, QHeaderView, QInputDialog, QLabel, QLineEdit, QMainWindow, QMenu,
                                QMessageBox, QSizePolicy, QSplitter, QToolBar, QToolButton, QTreeView, QTreeWidget,
                                QTreeWidgetItem, QWidget)
@@ -21,7 +21,8 @@ from .add_links import AddLinksDialog
 from .captcha import QtCaptchaSolver
 from .models import DownloadTreeModel, format_speed, selected_objects
 from .settings_dialog import SettingsDialog
-from .widgets import ProgressDelegate, TreeState, make_tree
+from .fusion import TOOLBAR_FONT_DELTA, menubar_style, scaled_font, sidebar_item_style, toolbar_style
+from .widgets import ProgressDelegate, TreeState, make_tree, style_list
 
 #: presets of the speed limit menu in the status bar (KiB/s, 0 = unlimited)
 SPEED_PRESETS = (0, 256, 512, 1024, 2048, 5120, 10240)
@@ -67,6 +68,10 @@ class MainWindow(QMainWindow):
         self.sidebar.setHeaderHidden(True)
         self.sidebar.setColumnCount(2)
         self.sidebar.setRootIsDecorated(False)
+        style_list(self.sidebar)
+        # filter texts start where the menu texts and the first toolbar icon start
+        self.sidebar.setFrameShape(QTreeWidget.NoFrame)
+        self.sidebar.setStyleSheet(sidebar_item_style())
         self.sidebar.header().setStretchLastSection(False)
         self.sidebar.header().setSectionResizeMode(0, QHeaderView.Stretch)
         self.sidebar.header().setSectionResizeMode(1, QHeaderView.ResizeToContents)
@@ -122,6 +127,10 @@ class MainWindow(QMainWindow):
         tb.setObjectName("mainToolBar")
         tb.setMovable(False)
         tb.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        tb.setFont(scaled_font(tb, TOOLBAR_FONT_DELTA))
+        # no frame lines above/below the toolbar (Fusion draws them for menu bar and toolbar)
+        tb.setStyleSheet(toolbar_style())
+        self.menuBar().setStyleSheet(menubar_style())
         self.addToolBar(tb)
         self.toolbar = tb
         for act, text in ((self.act_add, "Add links"), (self.act_start, "Start"), (self.act_pause, "Pause"),
@@ -134,20 +143,21 @@ class MainWindow(QMainWindow):
         self.search = QLineEdit()
         self.search.setPlaceholderText("Filter")
         self.search.setClearButtonEnabled(True)
-        self.search.setMaximumWidth(240)
+        self.search.setMaximumWidth(280)
+        self.search.setMinimumWidth(200)
+        self._search_icon = self.search.addAction(QIcon(), QLineEdit.LeadingPosition)
         self.search.textChanged.connect(self.dl_proxy.set_text)
         self.search.textChanged.connect(lambda: self.dl_view.expandAll() if self.search.text() else None)
         tb.addWidget(self.search)
         # menu ("hamburger") button, only shown while the menu bar is hidden
         self.menu_button = QToolButton()
         self.menu_button.setToolTip("Menu")
-        self.menu_button.setPopupMode(QToolButton.InstantPopup)
         self.menu_button.setAutoRaise(True)
-        self.menu_button.setStyleSheet("QToolButton::menu-indicator { image: none; width: 0px; }")
         self._menu_button_action = tb.addWidget(self.menu_button)
         self.act_toolbar = tb.toggleViewAction()
         self.act_toolbar.setText("Show &Toolbar")
-        self.act_toolbar.toggled.connect(self._toolbar_toggled)
+        # "triggered" only fires for user actions ("toggled" also fires when Qt shows/hides the window)
+        self.act_toolbar.triggered.connect(self._toolbar_toggled)
 
         # --- menu bar ---------------------------------------------------
         mb = self.menuBar()
@@ -168,7 +178,10 @@ class MainWindow(QMainWindow):
         help_menu = mb.addMenu("&Help")
         help_menu.addActions([self.act_about, self.act_about_qt])
         self._menus = [file_menu, dl_menu, settings_menu, help_menu]
-        self.menu_button.setMenu(self._build_hamburger_menu())
+        # the menu is opened on click instead of being attached with setMenu(): that way no
+        # dropdown arrow is drawn, without a style sheet that would replace the native look
+        self._hamburger_menu = self._build_hamburger_menu()
+        self.menu_button.clicked.connect(lambda: self._popup(self.menu_button, self._hamburger_menu))
 
         self._apply_icons()
         self.act_menubar.setChecked(settings.show_menubar)
@@ -179,10 +192,9 @@ class MainWindow(QMainWindow):
         self.status_captcha = QLabel()
         self.speed_button = QToolButton()
         self.speed_button.setAutoRaise(True)
-        self.speed_button.setPopupMode(QToolButton.InstantPopup)
         self.speed_button.setToolTip("Download speed – click to change the limit")
-        self.speed_button.setStyleSheet("QToolButton::menu-indicator { image: none; width: 0px; }")
-        self.speed_button.setMenu(self._build_limit_menu())
+        self._limit_menu = self._build_limit_menu()
+        self.speed_button.clicked.connect(lambda: self._popup(self.speed_button, self._limit_menu, above=True))
         self.statusBar().addPermanentWidget(self.status_captcha)
         self.statusBar().addPermanentWidget(self.speed_button)
         self.statusBar().showMessage(f"{plugin_count} hoster plugins loaded", 8000)
@@ -198,6 +210,15 @@ class MainWindow(QMainWindow):
         self._timer.start(500)
         self._refresh()
         self._update_actions()
+
+    @staticmethod
+    def _popup(button: QToolButton, menu: QMenu, above: bool = False) -> None:
+        if above:
+            pos = button.mapToGlobal(button.rect().topLeft())
+            pos.setY(pos.y() - menu.sizeHint().height())
+        else:
+            pos = button.mapToGlobal(button.rect().bottomLeft())
+        menu.exec(pos)
 
     def _view_action(self, text, shortcut, slot) -> None:
         act = QAction(text, self.dl_view)
@@ -402,6 +423,8 @@ class MainWindow(QMainWindow):
         self.act_toolbar.setEnabled(visible)
 
     def _toolbar_toggled(self, visible: bool) -> None:
+        if visible == self.settings.show_toolbar:
+            return
         self.settings.show_toolbar = visible
         self.settings.save()
 
@@ -428,6 +451,8 @@ class MainWindow(QMainWindow):
             act.setIcon(icons.icon(key, palette))
         if getattr(self, "menu_button", None) is not None:
             self.menu_button.setIcon(icons.icon("menu", palette))
+        if getattr(self, "_search_icon", None) is not None:
+            self._search_icon.setIcon(icons.icon("search", palette))
 
     def changeEvent(self, event) -> None:
         # follow light/dark switches of the desktop at runtime

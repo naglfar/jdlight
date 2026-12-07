@@ -14,7 +14,16 @@ def _setup_logging(verbose: bool) -> None:
 
 
 def run_gui() -> int:
-    from PySide6.QtWidgets import QApplication
+    try:
+        from PySide6.QtWidgets import QApplication
+    except ImportError:
+        if sys.platform.startswith("linux"):
+            print("jdlite uses the PySide6 of your distribution on Linux (for the desktop's Qt style).\n"
+                  "Install it (e.g. 'pacman -S pyside6 qt6-webengine' or 'apt install python3-pyside6.*')\n"
+                  "and create the environment with access to system packages:\n"
+                  "    uv venv --system-site-packages && uv sync", file=sys.stderr)
+            return 1
+        raise
 
     from .core.controller import DownloadController
     from .core.linkgrabber import LinkGrabber
@@ -23,6 +32,9 @@ def run_gui() -> int:
     from .gui.main_window import MainWindow
     from .plugins.registry import PluginRegistry
 
+    from .gui import qtlog
+
+    qtlog.install()
     app = QApplication(sys.argv)
     app.setApplicationName("jdlite")
     app.setDesktopFileName("jdlite")
