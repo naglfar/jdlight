@@ -11,8 +11,8 @@ from PySide6.QtCore import QEvent, QModelIndex, QSortFilterProxyModel, Qt, QTime
 from PySide6.QtGui import QAction, QDesktopServices, QGuiApplication, QKeySequence
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QDialog, QDialogButtonBox, QFileDialog,
                                QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMainWindow, QMenu,
-                               QMessageBox, QPlainTextEdit, QPushButton, QSpinBox, QStyle,
-                               QStyledItemDelegate, QStyleOptionProgressBar, QTabWidget, QToolBar, QTreeView,
+                               QMessageBox, QPlainTextEdit, QPushButton, QSizePolicy, QSpinBox, QStyle,
+                               QStyledItemDelegate, QStyleOptionProgressBar, QTabWidget, QToolBar, QToolButton, QTreeView,
                                QVBoxLayout, QWidget)
 
 from ..core.controller import DownloadController, DownloadItem, State
@@ -319,26 +319,43 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(grab_page, "Linkgrabber")
         self.setCentralWidget(self.tabs)
 
-        # --- toolbar ----------------------------------------------------
-        tb = QToolBar("Main toolbar")
-        tb.setMovable(False)
-        tb.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
-        self.addToolBar(tb)
+        # --- actions --------------------------------------------------
         self._icon_actions = {}
 
-        def action(text, icon_key, slot, shortcut=None):
+        def action(text, slot, shortcut=None, icon_key=None):
             a = QAction(text, self)
             a.triggered.connect(slot)
             if shortcut:
                 a.setShortcut(QKeySequence(shortcut))
-            tb.addAction(a)
-            self._icon_actions[icon_key] = a
+            if icon_key:
+                self._icon_actions[icon_key] = a
+            # shortcuts must keep working while menu bar and toolbar are hidden
+            self.addAction(a)
             return a
 
-        action("Add links", "add", self.add_links_dialog, "Ctrl+L")
-        action("Start", "start", self.controller.start_all)
-        action("Stop", "stop", self.controller.stop_all)
-        action("Remove finished", "remove_finished", self.controller.remove_finished)
+        self.act_add = action("&Add links…", self.add_links_dialog, "Ctrl+L", "add")
+        self.act_paste = action("&Paste links", self._paste, QKeySequence.Paste)
+        self.act_quit = action("&Quit", self.close, QKeySequence.Quit)
+        self.act_start = action("&Start all", self.controller.start_all, None, "start")
+        self.act_stop = action("S&top all", self.controller.stop_all, None, "stop")
+        self.act_remove_finished = action("&Remove finished", self.controller.remove_finished, None, "remove_finished")
+        self.act_settings = action("&Configure jdlite…", self.settings_dialog, "Ctrl+Shift+,", "settings")
+        self.act_about = action("&About jdlite", self._about)
+        self.act_about_qt = action("About &Qt", QApplication.aboutQt)
+        self.act_menubar = action("Show &Menubar", self._toggle_menubar, "Ctrl+M", "menu")
+        self.act_menubar.setCheckable(True)
+
+        # --- toolbar ----------------------------------------------------
+        tb = QToolBar("Main Toolbar")
+        tb.setObjectName("mainToolBar")
+        tb.setMovable(False)
+        tb.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        self.addToolBar(tb)
+        self.toolbar = tb
+        for act, text in ((self.act_add, "Add links"), (self.act_start, "Start"), (self.act_stop, "Stop"),
+                          (self.act_remove_finished, "Remove finished")):
+            act.setIconText(text)  # short labels in the toolbar
+            tb.addAction(act)
         tb.addSeparator()
         tb.addWidget(QLabel(" Limit: "))
         self.limit_box = QSpinBox(minimum=0, maximum=10_000_000, value=settings.speed_limit_kib, suffix=" KiB/s")
@@ -347,12 +364,45 @@ class MainWindow(QMainWindow):
         self.limit_box.valueChanged.connect(self._limit_changed)
         tb.addWidget(self.limit_box)
         tb.addSeparator()
-        action("Settings", "settings", self.settings_dialog)
+        self.act_settings.setIconText("Settings")
+        tb.addAction(self.act_settings)
+        # right aligned menu ("hamburger") button, only shown while the menu bar is hidden
+        spacer = QWidget()
+        spacer.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        self._spacer_action = tb.addWidget(spacer)
+        self.menu_button = QToolButton()
+        self.menu_button.setToolTip("Menu")
+        self.menu_button.setPopupMode(QToolButton.InstantPopup)
+        self.menu_button.setAutoRaise(True)
+        self.menu_button.setStyleSheet("QToolButton::menu-indicator { image: none; width: 0px; }")
+        self._menu_button_action = tb.addWidget(self.menu_button)
+        self.act_toolbar = tb.toggleViewAction()
+        self.act_toolbar.setText("Show &Toolbar")
+        self.act_toolbar.toggled.connect(self._toolbar_toggled)
+
+        # --- menu bar ---------------------------------------------------
+        mb = self.menuBar()
+        file_menu = mb.addMenu("&File")
+        file_menu.addActions([self.act_add, self.act_paste])
+        file_menu.addSeparator()
+        file_menu.addAction(self.act_quit)
+        dl_menu = mb.addMenu("&Downloads")
+        dl_menu.addActions([self.act_start, self.act_stop])
+        dl_menu.addSeparator()
+        dl_menu.addAction(self.act_remove_finished)
+        settings_menu = mb.addMenu("&Settings")
+        settings_menu.addActions([self.act_menubar, self.act_toolbar])
+        settings_menu.addSeparator()
+        settings_menu.addAction(self.act_settings)
+        help_menu = mb.addMenu("&Help")
+        help_menu.addActions([self.act_about, self.act_about_qt])
+        self._menus = [file_menu, dl_menu, settings_menu, help_menu]
+        self.menu_button.setMenu(self._build_hamburger_menu())
+
         self._apply_icons()
-        paste = QAction(self)
-        paste.setShortcut(QKeySequence.Paste)
-        paste.triggered.connect(self._paste)
-        self.addAction(paste)
+        self.act_menubar.setChecked(settings.show_menubar)
+        tb.setVisible(settings.show_toolbar)
+        self._apply_menubar_visibility(settings.show_menubar)
 
         # --- status bar -------------------------------------------------
         self.status_speed = QLabel()
@@ -536,6 +586,46 @@ class MainWindow(QMainWindow):
             self.limit_box.blockSignals(False)
             self.settings.save()
 
+    # ---- menu bar / toolbar ---------------------------------------------
+    def _build_hamburger_menu(self) -> QMenu:
+        """Menu for the toolbar button: exactly the menus of the (hidden) menu bar."""
+        menu = QMenu(self)
+        for sub in self._menus:
+            menu.addMenu(sub)
+        return menu
+
+    def _toggle_menubar(self) -> None:
+        self._apply_menubar_visibility(self.act_menubar.isChecked())
+        self.settings.show_menubar = self.act_menubar.isChecked()
+        self.settings.save()
+
+    def _apply_menubar_visibility(self, visible: bool) -> None:
+        """Like Kate: without menu bar the toolbar (with the menu button) is always shown."""
+        self.menuBar().setVisible(visible)
+        self._spacer_action.setVisible(not visible)
+        self._menu_button_action.setVisible(not visible)
+        if not visible:
+            self.toolbar.setVisible(True)
+        self.act_toolbar.setEnabled(visible)
+
+    def _toolbar_toggled(self, visible: bool) -> None:
+        self.settings.show_toolbar = visible
+        self.settings.save()
+
+    def createPopupMenu(self) -> QMenu:
+        """Right click on menu bar / toolbar: toggles for both (default only lists the toolbar)."""
+        menu = QMenu(self)
+        menu.addActions([self.act_menubar, self.act_toolbar])
+        return menu
+
+    def _about(self) -> None:
+        from .. import __version__
+
+        QMessageBox.about(self, "About jdlite",
+                          f"<h3>jdlite {__version__}</h3>"
+                          "<p>Lightweight download manager running ported JDownloader plugins.</p>"
+                          "<p>License: GNU General Public License v3.0 or later</p>")
+
     def _apply_icons(self) -> None:
         if not getattr(self, "_icon_actions", None):
             return
@@ -543,6 +633,8 @@ class MainWindow(QMainWindow):
         icons.sync_icon_theme(palette)
         for key, act in self._icon_actions.items():
             act.setIcon(icons.icon(key, palette))
+        if getattr(self, "menu_button", None) is not None:
+            self.menu_button.setIcon(icons.icon("menu", palette))
 
     def changeEvent(self, event) -> None:
         # follow light/dark switches of the desktop at runtime

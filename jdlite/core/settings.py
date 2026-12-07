@@ -34,6 +34,8 @@ class Settings:
     speed_limit_kib: int = 0
     autostart: bool = True
     clipboard_monitor: bool = False
+    show_menubar: bool = True
+    show_toolbar: bool = True
     #: download each package into "<download dir>/<package name>/"
     subfolder_per_package: bool = True
     linkcheck_threads: int = 4
