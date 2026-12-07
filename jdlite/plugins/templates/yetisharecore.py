@@ -1,6 +1,6 @@
 """Port of org.jdownloader.plugins.components.YetiShareCore (website mode, anonymous download).
 
-Source: JDownloader SVN, YetiShareCore.java. Method names are kept for side by
+Source: JDownloader SVN, YetiShareCore.java (revision 54222). Method names are kept for side by
 side comparison. Ported: link check (file info page ``<fuid>~i`` and the file
 page itself), the pre-download loop (continue links/forms, wait time,
 reCaptchaV2/Turnstile, "new YetiShare" direct_download with password),
@@ -38,7 +38,9 @@ def build_annotation_url(domains: Sequence[str]) -> str:
 
 class YetiShareCore(PluginForHost):
     OVERRIDES: ClassVar[Dict[str, Any]] = {}
-    JD_CLASS: ClassVar[str] = ""
+    #: the template itself; generated and hand-ported subclasses set their own class
+    JD_CLASS: ClassVar[str] = "YetiShareCore"
+    JD_REVISION: ClassVar[int] = 54222
     #: link ids for which the "~i" info page turned out to be unusable (JD: temp property)
     _no_info_page: ClassVar[Set[str]] = set()
 
@@ -680,5 +682,6 @@ def make_yetishare_plugin(entry: Dict[str, Any], domains: Sequence[str]) -> type
         "PATTERNS": (entry.get("pattern") or build_annotation_url(domains),),
         "OVERRIDES": dict(entry.get("overrides") or {}),
         "JD_CLASS": entry.get("jd_class", ""),
+        "JD_REVISION": entry.get("jd_revision") or 0,
         "__module__": __name__,
     })

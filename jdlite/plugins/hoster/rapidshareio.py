@@ -19,6 +19,7 @@ class RapidshareIo(YetiShareCore):
     NAMES = DOMAINS
     PATTERNS = (build_annotation_url(DOMAINS),)
     JD_CLASS = "RapidshareIo"
+    JD_REVISION = 47729
     OVERRIDES = {
         "isResumeable": {"free": True, "premium": True, "anonymous": True},
         "getMaxChunks": {"free": 0, "premium": 0, "anonymous": 0},

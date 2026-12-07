@@ -30,6 +30,7 @@ class VipergirlsToBoard(PluginForDecrypt):
     NAMES = DOMAINS
     PATTERNS = (r"https?://(?:www\.)?(?:" + "|".join(quote(d) for d in DOMAINS) + r")/threads/(\d+)([a-z0-9\-]+).*",)
     JD_CLASS = "VipergirlsToBoard"
+    JD_REVISION = 52435
 
     def createNewBrowserInstance(self) -> Browser:
         br = super().createNewBrowserInstance()

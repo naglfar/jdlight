@@ -68,7 +68,9 @@ class XFileSharingProBasic(PluginForHost):
     #: values of overridden config methods, from tools/convert_templates.py
     OVERRIDES: ClassVar[Dict[str, Any]] = {}
     #: name of the JD class this was generated from
-    JD_CLASS: ClassVar[str] = ""
+    #: the template itself; generated and hand-ported subclasses set their own class
+    JD_CLASS: ClassVar[str] = "XFileSharingProBasic"
+    JD_REVISION: ClassVar[int] = 54246
 
     _free_running: ClassVar[Dict[str, int]] = {}
 
@@ -958,6 +960,7 @@ def make_xfs_plugin(entry: Dict[str, Any], domains: Sequence[str]) -> type:
         "PATTERNS": (entry.get("pattern") or build_annotation_url(domains),),
         "OVERRIDES": dict(entry.get("overrides") or {}),
         "JD_CLASS": entry.get("jd_class", ""),
+        "JD_REVISION": entry.get("jd_revision") or 0,
         "__module__": __name__,
     }
     return type(name, (XFileSharingProBasic,), attrs)

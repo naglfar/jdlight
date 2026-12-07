@@ -1,5 +1,61 @@
 # TODO
 
+## Missing JDownloader core features (prioritised)
+
+Suggested order: Click'n'Load + link protectors, then extraction, then accounts with a
+debrid service.
+
+### 1. Click'n'Load and link protectors
+
+- [ ] Click'n'Load (CNL2) server on `127.0.0.1:9666` (`/jdcheck.js`, `/flash/addcrypted2`,
+      AES-encrypted link lists) feeding the Add links dialog; setting to switch it off.
+- [ ] Crawlers for common link protectors (filecrypt.cc first, then keeplinks etc.),
+      including their captchas.
+- [ ] Container files: DLC (and RSDF/CCF if still relevant) via File → Open and drag and drop.
+
+### 2. Automatic extraction
+
+- [ ] Extract finished packages: multi-part RAR, ZIP, 7z (via `7z`/`unrar` or a library),
+      progress in the status column.
+- [ ] Password list (global + per package), try passwords automatically.
+- [ ] Options: extract into the package folder or a subfolder, delete archives afterwards.
+
+### 3. Accounts and premium
+
+- [ ] Account manager in the settings (user/password per hoster, status, traffic left,
+      expiry), stored outside settings.json (ideally the system keyring).
+- [ ] Premium flows in the ported plugins: XFS login, Rapidgator API v2, MEGA login,
+      Katfile/rapidshare.io premium.
+- [ ] Debrid/multihoster services (Real-Debrid, AllDebrid, Premiumize, …): one plugin each
+      unlocks hundreds of hosters.
+
+### 4. More hosters
+
+- [ ] Popular single hosters still missing (e.g. 1fichier, Nitroflare, Turbobit, DDownload,
+      Mediafire, Google Drive, Gofile, Pixeldrain); prioritise by actual use.
+- [ ] Remaining template hosters (see `tools/convert_templates.py --report`).
+- [x] Strategy: template families stay automatic; single hosters are ported on demand with
+      `JD_CLASS` / `JD_REVISION`, kept current with `tools/upstream_changes.py`.
+- [ ] Optional experiment: Java -> Python translator on ~50 simple single plugins to measure
+      the real success rate (31 % of single plugins only use the 40 most common JD classes,
+      55 % the 80 most common).
+
+### 5. Video sites
+
+- [ ] Use yt-dlp as a library: a generic hoster/crawler for every site yt-dlp supports
+      (HLS/DASH, quality selection) instead of porting JD's video plugins.
+
+### 6. Convenience
+
+- [ ] Tray icon, minimise to tray, notification when a package is finished.
+- [ ] Reorder packages/links, priorities, start/stop schedule.
+- [ ] Per-host settings (e.g. parallel downloads).
+- [ ] Optional captcha solving services (2Captcha, Anti-Captcha).
+- [ ] Plugin updates without a new build (see "Plugin updates without rebuilding").
+
+Deliberately left out: router reconnect, proxy rotation, MyJDownloader remote control,
+extensions.
+
 ## Deployment (Nuitka)
 
 Test build works (`packaging/build_nuitka.sh`, Nuitka 4.4.1, Python 3.14):

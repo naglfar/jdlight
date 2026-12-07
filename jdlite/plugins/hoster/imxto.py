@@ -30,6 +30,7 @@ class ImxTo(PluginForHost):
     NAMES = ("imx.to",)
     PATTERNS = (r"https?://(?:\w+\.)?imx\.to/((?:u/)?(?:i|t)/\d+/\d+/\d+/([a-z0-9]+)\.[a-z]+|(?:i/|img\-)[a-z0-9]+)",)
     JD_CLASS = "ImxTo"
+    JD_REVISION = 54222
     BASE_URL = "https://imx.to"
 
     def createNewBrowserInstance(self) -> Browser:

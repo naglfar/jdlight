@@ -27,6 +27,7 @@ class KatfileCom(XFileSharingProBasic):
     NAMES = DOMAINS
     PATTERNS = (build_annotation_url(DOMAINS),)
     JD_CLASS = "KatfileCom"
+    JD_REVISION = 54010
     OVERRIDES = {
         "isResumeable": {"free": False, "premium": True, "anonymous": False},
         "getMaxChunks": {"free": 1, "premium": -2, "anonymous": 1},

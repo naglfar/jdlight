@@ -21,6 +21,8 @@ EXTENSIONS = (
 
 class DirectHTTP(PluginForHost):
     HOST = "DirectHTTP"
+    JD_CLASS = "DirectHTTP"
+    JD_REVISION = 54067
     NAMES = ("DirectHTTP",)
     PATTERNS = (
         r"^directhttp://.+",

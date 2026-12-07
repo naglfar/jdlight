@@ -89,6 +89,11 @@ class Plugin:
     PATTERNS: ClassVar[Sequence[str]] = ()
     #: lower = checked later when several plugins match (generic plugins)
     PRIORITY: ClassVar[int] = 0
+    #: JDownloader class this plugin was ported from (e.g. "RapidGatorNet")
+    JD_CLASS: ClassVar[str] = ""
+    #: SVN revision ($Revision$) of the Java file the port is based on; tools/upstream_changes.py
+    #: shows the upstream changes made after it
+    JD_REVISION: ClassVar[int] = 0
 
     def __init__(self, env: Optional[PluginEnvironment] = None):
         self.env = env or PluginEnvironment()

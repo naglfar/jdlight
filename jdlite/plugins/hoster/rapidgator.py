@@ -43,6 +43,7 @@ class RapidGatorNet(PluginForHost):
     PATTERNS = (r"https?://(?:www\.)?(?:" + "|".join(quote(d) for d in DOMAINS)
                 + r")/file/([a-z0-9]{32}(?:/[^/<>]+\.html)?|\d+(?:/[^/<>]+\.html)?)",)
     JD_CLASS = "RapidGatorNet"
+    JD_REVISION = 53890
     #: JD plugin setting "EnableFreeDownloadModeCaptchaDuringPreDownloadWait" (default true)
     CAPTCHA_DURING_WAIT = True
     #: JD plugin setting "EnableResumeFree" (default false)

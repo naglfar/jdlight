@@ -122,6 +122,8 @@ def compute_meta_mac(path: str, aes_key: bytes, nonce: bytes) -> Tuple[int, int]
 # ----------------------------------------------------------------------------
 class MegaConz(PluginForHost):
     HOST = "mega.nz"
+    JD_CLASS = "MegaConz"
+    JD_REVISION = 49360
     NAMES = ("mega.nz", "mega.co.nz", "mega.io")
     PATTERNS = (URL_PATTERN_BASE + "(" + PATTERN_FILE_OLD + "|" + PATTERN_FILE_NEW + ")",)
     API_BASE = "https://g.api.mega.co.nz"
