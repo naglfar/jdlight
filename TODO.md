@@ -31,8 +31,12 @@ debrid service.
 
 ### 4. More hosters
 
-- [ ] Popular single hosters still missing (e.g. 1fichier, Nitroflare, Turbobit, DDownload,
-      Mediafire, Google Drive, Gofile, Pixeldrain); prioritise by actual use.
+- [x] Ported (anonymous download, tested against local servers): 1fichier, DDownload,
+      Mediafire (+ folders), Gofile (+ folders), Pixeldrain.
+- [ ] Live-test these with real links (so far only the offline detection was checked live).
+- [ ] Still missing: Nitroflare, Turbobit (TurbobitCore family), Google Drive.
+- [ ] Crawled sub folders (Gofile, Mediafire) become separate packages; JD keeps the nested
+      folder path instead.
 - [ ] Remaining template hosters (see `tools/convert_templates.py --report`).
 - [x] Strategy: template families stay automatic; single hosters are ported on demand with
       `JD_CLASS` / `JD_REVISION`, kept current with `tools/upstream_changes.py`.

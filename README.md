@@ -63,8 +63,9 @@ jdlite/
                (br.getPage, containsHTML …) so that ported plugins read almost
                line by line like the original.
   plugins/
-    hoster/        individual plugins (DirectHTTP, MEGA, Katfile, Rapidgator, rapidshare.io, imx.to)
-    decrypter/     crawler plugins (vipergirls.to forum threads)
+    hoster/        individual plugins (DirectHTTP, MEGA, Rapidgator, 1fichier, Katfile, DDownload,
+                   Mediafire, Gofile, Pixeldrain, rapidshare.io, imx.to)
+    decrypter/     crawler plugins (Gofile and Mediafire folders, vipergirls.to forum threads)
     templates/     ported JD base classes (XFileSharingProBasic, YetiShareCore)
     data/          hoster data generated from the JD sources (xfs_hosts.json, yetishare_hosts.json)
     registry.py    URL -> plugin
