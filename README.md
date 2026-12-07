@@ -6,6 +6,13 @@ and run on a re-implemented JD plugin API.
 
 ![Downloads](docs/downloads.png)
 
+One download list with filters (all, active, waiting, finished, failed) and a search
+field. Links are added through the *Add links* dialog (Ctrl+L, or Ctrl+V anywhere in the
+main window): it collects and checks links, crawls pages, groups them into packages that
+can be renamed (F2) or unticked, and adds them to the list.
+
+![Add links](docs/add-links.png)
+
 ## Development
 
 The project is managed with [uv](https://docs.astral.sh/uv/).
@@ -49,7 +56,8 @@ jdlite/
     registry.py    URL -> plugin
   core/        download engine (resume, chunks, speed limit), queue,
                linkgrabber, settings
-  gui/         main window, table models, captcha dialogs (QtWebEngine)
+  gui/         main window, add links dialog, settings dialog, package tree models,
+               captcha dialogs (QtWebEngine)
 tools/
   convert_templates.py   JD subclasses of XFileSharingProBasic / YetiShareCore -> JSON
 ```

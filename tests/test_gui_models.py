@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 from jdlite.core.controller import DownloadController  # noqa: E402
 from jdlite.core.linkgrabber import CheckState, CrawledLink, LinkGrabber  # noqa: E402
 from jdlite.core.settings import Settings  # noqa: E402
-from jdlite.gui.main_window import _make_tree  # noqa: E402
+from jdlite.gui.widgets import make_tree  # noqa: E402
 from jdlite.gui.models import DownloadTreeModel, LinkGrabberTreeModel, selected_objects  # noqa: E402
 from jdlite.plugins.registry import PluginRegistry  # noqa: E402
 from jdlite.runtime import DownloadLink, FilePackage  # noqa: E402
@@ -59,7 +59,7 @@ def test_selecting_a_package_selects_its_links(app, tmp_path):
     model = LinkGrabberTreeModel(grabber)
     model.refresh()
     assert [g.name for g in model.groups] == ["Thread post", "movie"]
-    view = _make_tree(model)
+    view = make_tree(model)
     from PySide6.QtCore import QItemSelectionModel
 
     view.selectionModel().select(view.model().index(0, 0), QItemSelectionModel.Select | QItemSelectionModel.Rows)

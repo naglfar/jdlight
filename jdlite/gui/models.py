@@ -302,6 +302,45 @@ class LinkGrabberTreeModel(PackageTreeModel):
         super().__init__()
         self.grabber = grabber
 
+    # ---- tick boxes (which links are added) ------------------------------
+    def flags(self, index: QModelIndex):
+        flags = super().flags(index)
+        if index.isValid() and index.column() == 0:
+            flags |= Qt.ItemIsUserCheckable
+        return flags
+
+    @staticmethod
+    def _group_check_state(group: Group):
+        checked = sum(1 for c in group.children if c.checked)
+        if checked == 0:
+            return Qt.Unchecked
+        return Qt.Checked if checked == len(group.children) else Qt.PartiallyChecked
+
+    def data(self, index: QModelIndex, role=Qt.DisplayRole):
+        if role == Qt.CheckStateRole and index.isValid() and index.column() == 0:
+            kind, obj = self.object_at(index)
+            if kind == "group":
+                return self._group_check_state(obj)
+            return Qt.Checked if obj.checked else Qt.Unchecked
+        return super().data(index, role)
+
+    def setData(self, index: QModelIndex, value: Any, role=Qt.EditRole) -> bool:
+        if role != Qt.CheckStateRole or not index.isValid() or index.column() != 0:
+            return super().setData(index, value, role)
+        checked = Qt.CheckState(value) != Qt.Unchecked
+        kind, obj = self.object_at(index)
+        last_col = len(self.HEADERS) - 1
+        if kind == "group":
+            for child in obj.children:
+                child.checked = checked
+            if obj.children:
+                self.dataChanged.emit(self.index(0, 0, index), self.index(len(obj.children) - 1, last_col, index))
+        else:
+            obj.checked = checked
+            index = self.parent(index)
+        self.dataChanged.emit(index, index.sibling(index.row(), last_col))
+        return True
+
     def build_groups(self) -> List[Group]:
         groups: dict = {}
         for c in list(self.grabber.links):

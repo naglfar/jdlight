@@ -41,6 +41,26 @@ class State(enum.Enum):
 ACTIVE_STATES = {State.RUNNING, State.WAITING, State.CAPTCHA, State.DOWNLOADING}
 
 
+class Category(enum.Enum):
+    """Filter groups of the download list."""
+
+    ALL = "All"
+    ACTIVE = "Active"
+    WAITING = "Waiting"
+    FINISHED = "Finished"
+    FAILED = "Failed"
+
+
+def category_of(state: State) -> Category:
+    if state in ACTIVE_STATES:
+        return Category.ACTIVE
+    if state == State.FINISHED:
+        return Category.FINISHED
+    if state in (State.FAILED, State.OFFLINE):
+        return Category.FAILED
+    return Category.WAITING  # queued, retry, stopped, disabled
+
+
 @dataclass
 class DownloadItem:
     link: DownloadLink
@@ -163,6 +183,12 @@ class DownloadController:
                     it.state, it.message, it.attempts, it.retry_at = State.QUEUED, "", 0, 0
         self._changed()
         self._wake.set()
+
+    def stop_items(self, items: List[DownloadItem]) -> None:
+        with self.lock:
+            for it in items:
+                self.stop_item(it)
+        self._changed()
 
     def stop_item(self, it: DownloadItem) -> None:
         if it.abort is not None:
@@ -352,7 +378,7 @@ class DownloadController:
         """Download folder of an item: package folder if set, else the download folder (+ package subfolder)."""
         if it.package.download_directory:
             return it.package.download_directory
-        base = self.settings.download_dir
+        base = it.package.base_directory or self.settings.download_dir
         if self.settings.subfolder_per_package and it.package.name:
             return os.path.join(base, sanitize_filename(it.package.name))
         return base
@@ -389,7 +415,8 @@ class DownloadController:
             return
         with self.lock:
             data = {
-                "packages": [{"id": p.id, "name": p.name, "dir": p.download_directory} for p in self.packages.values()],
+                "packages": [{"id": p.id, "name": p.name, "dir": p.download_directory, "base": p.base_directory}
+                             for p in self.packages.values()],
                 "items": [it.to_dict() for it in self.items],
             }
         os.makedirs(os.path.dirname(self.state_file), exist_ok=True)
@@ -405,7 +432,7 @@ class DownloadController:
             data = json.load(fh)
         id_map: Dict[int, FilePackage] = {}
         for p in data.get("packages", []):
-            fp = FilePackage(p["name"], p.get("dir", ""))
+            fp = FilePackage(p["name"], p.get("dir", ""), p.get("base", ""))
             id_map[p["id"]] = fp
             self.packages[fp.id] = fp
         for d in data.get("items", []):

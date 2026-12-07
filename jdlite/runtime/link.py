@@ -71,10 +71,13 @@ class Account:
 
 
 class FilePackage:
-    def __init__(self, name: str = "", download_directory: str = ""):
+    def __init__(self, name: str = "", download_directory: str = "", base_directory: str = ""):
         self.id = next(_ids)
         self.name = name
+        #: exact target folder (no package subfolder is added); empty = derived
         self.download_directory = download_directory
+        #: folder the package subfolder is created in; empty = download folder from the settings
+        self.base_directory = base_directory
         self.comment = ""
 
     def setName(self, name: str) -> None:

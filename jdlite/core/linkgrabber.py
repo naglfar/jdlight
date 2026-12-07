@@ -51,6 +51,8 @@ class CrawledLink:
     plugin: Optional[Type[PluginForHost]]
     state: CheckState = CheckState.PENDING
     message: str = ""
+    #: ticked in the "Add links" dialog (only ticked links are added)
+    checked: bool = True
 
     @property
     def id(self) -> int:
@@ -222,6 +224,12 @@ class LinkGrabber:
             for c in items:
                 c.link._setFilePackage(package)
         self._changed()
+
+    def addable(self) -> List[CrawledLink]:
+        """Links the "Add" button takes: ticked, checked by a plugin and not offline."""
+        with self.lock:
+            return [c for c in self.links if c.checked and c.plugin is not None
+                    and c.state in (CheckState.ONLINE, CheckState.UNKNOWN)]
 
     def take(self, items: List[CrawledLink]) -> List[DownloadLink]:
         """Remove items from the grabber and return their DownloadLinks."""

@@ -24,6 +24,9 @@ _SVG_HEAD = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="n
 ICONS: Dict[str, Tuple[str, str]] = {
     "add": ("list-add", _SVG_HEAD + '<path d="M12 5v14M5 12h14"/></svg>'),
     "start": ("media-playback-start", _SVG_HEAD + '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>'),
+    "pause": ("media-playback-pause", _SVG_HEAD + '<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/>'
+                                                  '<rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>'),
+    "remove": ("edit-delete", _SVG_HEAD + '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'),
     "stop": ("media-playback-stop", _SVG_HEAD + '<rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor"/></svg>'),
     "remove_finished": ("edit-clear-history", _SVG_HEAD
                         + '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg>'),

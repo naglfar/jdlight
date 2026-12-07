@@ -74,3 +74,108 @@ def test_toolbar_is_forced_while_menubar_is_hidden(window):
     assert w2.menuBar().isVisible() and w2.act_toolbar.isEnabled()
     w2.act_toolbar.trigger()
     assert not w2.toolbar.isVisible()
+
+
+def _items(w, states):
+    from jdlite.runtime import DownloadLink, FilePackage
+
+    items = []
+    for name, state in states:
+        [it] = w.controller.add([DownloadLink(None, f"http://h/{name}")], FilePackage(name.split(".")[0]),
+                                autostart=False)
+        it.state = state
+        items.append(it)
+    w._refresh()
+    return items
+
+
+def _visible_names(w):
+    proxy = w.dl_proxy
+    names = []
+    for row in range(proxy.rowCount()):
+        group = proxy.index(row, 0)
+        names += [proxy.index(r, 0, group).data() for r in range(proxy.rowCount(group))]
+    return names
+
+
+def test_sidebar_filters_and_search(window):
+    from jdlite.core.controller import Category, State
+
+    make, app = window
+    w = make()
+    _items(w, [("a.zip", State.FINISHED), ("b.zip", State.DOWNLOADING), ("c.zip", State.FAILED),
+               ("d.zip", State.STOPPED)])
+    assert w._category_items[Category.ALL].text(1) == "4"
+    assert w._category_items[Category.FINISHED].text(1) == "1"
+    w.sidebar.setCurrentItem(w._category_items[Category.FINISHED])
+    assert _visible_names(w) == ["a.zip"]
+    w.sidebar.setCurrentItem(w._category_items[Category.WAITING])
+    assert _visible_names(w) == ["d.zip"]
+    w.sidebar.setCurrentItem(w._category_items[Category.ALL])
+    w.search.setText("c.z")
+    assert _visible_names(w) == ["c.zip"]
+    w.search.clear()
+    assert len(_visible_names(w)) == 4
+
+
+def test_start_and_pause_use_the_selection(window):
+    from PySide6.QtCore import QItemSelectionModel
+
+    from jdlite.core.controller import State
+
+    make, app = window
+    w = make()
+    a, b = _items(w, [("a.zip", State.STOPPED), ("b.zip", State.STOPPED)])
+    assert not w.act_remove.isEnabled()
+    w.dl_view.selectionModel().select(w.dl_proxy.index(0, 0), QItemSelectionModel.Select | QItemSelectionModel.Rows)
+    assert w.act_remove.isEnabled()
+    w.act_start.trigger()
+    assert a.state != State.STOPPED and b.state == State.STOPPED  # only the selected package
+    w.dl_view.clearSelection()
+    a.state = b.state = State.QUEUED
+    w.act_pause.trigger()  # nothing selected -> everything
+    assert a.state == State.STOPPED and b.state == State.STOPPED
+
+
+def test_speed_limit_menu_in_status_bar(window):
+    make, app = window
+    w = make()
+    [act] = [a for a in w.speed_button.menu().actions() if a.text() == "512.00 KiB/s"]
+    act.trigger()
+    assert w.settings.speed_limit_kib == 512 and w.controller.limiter.limit_bps == 512 * 1024
+    assert "limit 512.00 KiB/s" in w.speed_button.text()
+
+
+def test_add_links_dialog(window, tmp_path):
+    import time
+
+    from PySide6.QtCore import Qt as _Qt
+
+    from jdlite.plugins.hoster.directhttp import DirectHTTP
+
+    from .fakeserver import FILE_NAME, FakeServer
+
+    make, app = window
+    w = make()
+    w.grabber.registry.register(DirectHTTP)
+    with FakeServer() as srv:
+        dialog = w.open_add_links(f"{srv.base}/direct/{FILE_NAME}?a=1\n{srv.base}/direct/other.zip")
+        end = time.time() + 20
+        while time.time() < end and any(c.state.name == "PENDING" for c in w.grabber.links):
+            app.processEvents()
+            time.sleep(0.05)
+        dialog.refresh()
+        # other.zip does not exist on the server -> offline, not counted
+        assert dialog.add_button.text() == "Add 1 file"
+        model = dialog.model
+        model.setData(model.index(0, 0), _Qt.Unchecked, _Qt.CheckStateRole)  # untick the package
+        dialog.refresh()
+        assert not dialog.add_button.isEnabled()
+        model.setData(model.index(0, 0), _Qt.Checked, _Qt.CheckStateRole)
+        dialog.folder.setText(str(tmp_path / "elsewhere"))
+        dialog.start_now.setChecked(False)
+        dialog._add()
+    assert not dialog.isVisible() and w.grabber.links == []
+    [item] = w.controller.items
+    assert item.package.base_directory == str(tmp_path / "elsewhere")
+    assert w.controller.target_dir(item) == str(tmp_path / "elsewhere" / "test-file")
