@@ -59,17 +59,22 @@ def run_cli(urls, target: str, proxy=None, ca_file=None, flaresolverr=None) -> i
     settings.apply_network()
     registry = PluginRegistry.default()
     grabber = LinkGrabber(registry)
-    added = grabber.add_text("\n".join(urls))
-    if not added:
+    grabber.add_text("\n".join(urls))
+    grabber.wait_idle()
+    if not grabber.links:
         print("No supported links.")
         return 1
-    while any(c.state == CheckState.PENDING for c in grabber.links):
-        time.sleep(0.2)
     for c in grabber.links:
-        print(f"{c.state.value:12} {c.link.getName()}  ({c.link.getDownloadSize()} B)  {c.message}")
+        pkg = f"[{c.package_name}] " if c.package_name else ""
+        print(f"{c.state.value:12} {pkg}{c.link.getName()}  ({c.link.getDownloadSize()} B)  {c.message}")
     controller = DownloadController(registry, settings)
-    links = grabber.take([c for c in grabber.links if c.state != CheckState.OFFLINE])
-    controller.add(links, FilePackage(guess_package_name(links)))
+    links = grabber.take([c for c in grabber.links if c.plugin is not None and c.state != CheckState.OFFLINE])
+    groups = {}
+    for link in links:
+        fp = link.getFilePackage()
+        groups.setdefault(fp.getName() if fp is not None else "", []).append(link)
+    for name, group in groups.items():
+        controller.add(group, FilePackage(name or guess_package_name(group)))
     final = {State.FINISHED, State.FAILED, State.OFFLINE}
     while not all(it.state in final for it in controller.items):
         time.sleep(1)

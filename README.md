@@ -40,7 +40,8 @@ jdlite/
                (br.getPage, containsHTML …) so that ported plugins read almost
                line by line like the original.
   plugins/
-    hoster/        individual plugins (DirectHTTP, MEGA, Katfile, Rapidgator, rapidshare.io)
+    hoster/        individual plugins (DirectHTTP, MEGA, Katfile, Rapidgator, rapidshare.io, imx.to)
+    decrypter/     crawler plugins (vipergirls.to forum threads)
     templates/     ported JD base classes (XFileSharingProBasic, YetiShareCore)
     data/          hoster data generated from the JD sources (xfs_hosts.json, yetishare_hosts.json)
     registry.py    URL -> plugin
@@ -101,6 +102,8 @@ Working (covered by tests against a local XFS imitation): linkgrabber with
 online check, XFS and YetiShare free download (download1 → download2, wait time, password,
 captcha), MEGA public file links (decryption while downloading + MAC check),
 Rapidgator free download (timer, wait, Turnstile/reCaptcha),
+crawler plugins (e.g. a vipergirls.to thread -> one package per post with all
+imx.to images), MD5/SHA-256 check against hashes published by the hoster,
 DirectHTTP, multi-chunk download, resume after abort, speed limit,
 persistence of the download list.
 

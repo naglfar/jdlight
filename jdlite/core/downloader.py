@@ -7,6 +7,7 @@ progress.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -176,6 +177,7 @@ class HttpDownloader:
         loaded = sum(c.done for c in chunks)
         if total > 0 and loaded != total:
             raise PluginException(LinkStatus.ERROR_DOWNLOAD_INCOMPLETE, f"Incomplete: {loaded}/{total}", 10_000)
+        self._verify_hash(link, part_path)
         final_path = _unique_path(final_path)
         os.replace(part_path, final_path)
         if os.path.exists(meta_path):
@@ -184,6 +186,25 @@ class HttpDownloader:
         return final_path
 
     # ------------------------------------------------------------------
+    @staticmethod
+    def _verify_hash(link, path: str) -> None:
+        """Compare with the MD5/SHA-256 the hoster published (JD: hash check after download)."""
+        for algo, expected in (("sha256", link.sha256), ("md5", link.md5)):
+            if not expected:
+                continue
+            digest = hashlib.new(algo)
+            with open(path, "rb") as fh:
+                for block in iter(lambda: fh.read(1024 * 1024), b""):
+                    digest.update(block)
+            if digest.hexdigest().lower() != expected.strip().lower():
+                os.remove(path)
+                for suffix in (".json",):
+                    if os.path.exists(path + suffix):
+                        os.remove(path + suffix)
+                raise PluginException(LinkStatus.ERROR_DOWNLOAD_FAILED, f"{algo.upper()} mismatch (corrupt download)")
+            log.info("%s ok for %s", algo.upper(), link.getName())
+            return
+
     def _chunk_count(self, total: int, resumable: bool) -> int:
         if not resumable or total < 2 * 1024 * 1024:
             return 1

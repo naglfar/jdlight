@@ -83,6 +83,13 @@ class FilePackage:
     def getName(self) -> str:
         return self.name
 
+    def setComment(self, comment: str) -> None:
+        self.comment = comment
+
+    @staticmethod
+    def getInstance() -> "FilePackage":
+        return FilePackage()
+
     def __repr__(self) -> str:
         return f"FilePackage({self.name!r})"
 

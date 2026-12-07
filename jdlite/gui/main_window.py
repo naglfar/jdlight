@@ -231,7 +231,7 @@ class MainWindow(QMainWindow):
         self.lg_model = LinkGrabberModel(grabber)
         self.lg_view = _make_table(self.lg_model)
         self.lg_view.customContextMenuRequested.connect(self._grabber_menu)
-        for col, width in enumerate((320, 130, 90, 160)):
+        for col, width in enumerate((220, 260, 110, 90, 160)):
             self.lg_view.setColumnWidth(col, width)
 
         grab_page = QWidget()
@@ -322,7 +322,8 @@ class MainWindow(QMainWindow):
         active = sum(1 for it in self.controller.items if it.state == State.DOWNLOADING)
         self.status_speed.setText(f"{active} active  {format_speed(total)}")
         pending = sum(1 for c in self.grabber.links if c.state == CheckState.PENDING)
-        self.tabs.setTabText(1, f"Linkgrabber ({len(self.grabber.links)})" + (" …" if pending else ""))
+        busy = pending or self.grabber.crawling
+        self.tabs.setTabText(1, f"Linkgrabber ({len(self.grabber.links)})" + (" …" if busy else ""))
         self.tabs.setTabText(0, f"Downloads ({len(self.controller.items)})")
 
     # ---- selection helpers -----------------------------------------------
@@ -367,9 +368,21 @@ class MainWindow(QMainWindow):
             QMessageBox.information(self, "jdlite", "No links to add (still being checked or offline?).")
             return
         links = self.grabber.take(items)
-        name = self.package_edit.text().strip() or guess_package_name(links)
+        forced_name = self.package_edit.text().strip()
         self.package_edit.clear()
-        self.controller.add(links, FilePackage(name), autostart=self.settings.autostart)
+        if forced_name:
+            groups = {forced_name: links}
+        else:
+            # one download package per crawler package (e.g. per forum post), the rest together
+            groups = {}
+            for link in links:
+                fp = link.getFilePackage()
+                groups.setdefault(fp.getName() if fp is not None else "", []).append(link)
+            if "" in groups:
+                rest = groups.pop("")
+                groups[guess_package_name(rest)] = groups.get(guess_package_name(rest), []) + rest
+        for name, group in groups.items():
+            self.controller.add(group, FilePackage(name), autostart=self.settings.autostart)
         self.tabs.setCurrentIndex(0)
 
     def _grabber_menu(self, pos) -> None:

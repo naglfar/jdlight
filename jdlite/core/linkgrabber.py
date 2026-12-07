@@ -9,12 +9,12 @@ import logging
 import re
 import threading
 from dataclasses import dataclass
-from typing import Callable, List, Optional, Type
+from typing import Callable, List, Optional, Set, Type
 
 import requests
 
 from ..plugins.registry import PluginRegistry
-from ..runtime.errors import PluginException
+from ..runtime.errors import LinkStatus, PluginException
 from ..runtime.link import AvailableStatus, DownloadLink
 from ..runtime.plugin import PluginEnvironment, PluginForHost
 
@@ -56,6 +56,16 @@ class CrawledLink:
     def id(self) -> int:
         return self.link.id
 
+    @property
+    def package_name(self) -> str:
+        """Package given by a crawler (e.g. the forum post title), else empty."""
+        fp = self.link.getFilePackage()
+        return fp.getName() if fp is not None else ""
+
+
+#: crawlers may return links to further crawlers; stop after this many levels
+MAX_CRAWL_DEPTH = 5
+
 
 class LinkGrabber:
     def __init__(self, registry: PluginRegistry, threads: int = 4):
@@ -63,7 +73,12 @@ class LinkGrabber:
         self.links: List[CrawledLink] = []
         self.lock = threading.RLock()
         self._pool = concurrent.futures.ThreadPoolExecutor(max_workers=threads, thread_name_prefix="linkcheck")
+        self._crawl_pool = concurrent.futures.ThreadPoolExecutor(max_workers=2, thread_name_prefix="crawler")
         self._listeners: List[Callable[[], None]] = []
+        self._seen: Set[str] = set()
+        #: number of crawler jobs that are still running
+        self.crawling = 0
+        self._idle = threading.Condition(self.lock)
 
     def add_listener(self, fn: Callable[[], None]) -> None:
         self._listeners.append(fn)
@@ -73,24 +88,89 @@ class LinkGrabber:
             fn()
 
     def add_text(self, text: str, include_unsupported: bool = False) -> List[CrawledLink]:
+        """Add all URLs found in ``text``.
+
+        URLs handled by a hoster plugin are added and checked right away (and
+        returned); URLs handled by a crawler plugin are crawled in the
+        background and their results are added when they arrive.
+        """
         added = []
-        with self.lock:
-            known = {c.link.getPluginPatternMatcher() for c in self.links}
-            for url in extract_urls(text):
-                if url in known:
-                    continue
-                plugin = self.registry.find(url)
-                if plugin is None and not include_unsupported:
-                    continue
-                link = DownloadLink(plugin.NAMES[0] if plugin and plugin.NAMES else None, url)
-                crawled = CrawledLink(link, plugin, CheckState.PENDING if plugin else CheckState.UNSUPPORTED)
-                self.links.append(crawled)
+        for url in extract_urls(text):
+            crawled = self._add_link(DownloadLink(None, url), depth=0, include_unsupported=include_unsupported)
+            if crawled is not None:
                 added.append(crawled)
         self._changed()
-        for crawled in added:
-            if crawled.plugin is not None:
-                self._pool.submit(self._check, crawled)
         return added
+
+    def _add_link(self, link: DownloadLink, depth: int, include_unsupported: bool = False) -> Optional[CrawledLink]:
+        url = link.getPluginPatternMatcher()
+        with self.lock:
+            if url in self._seen:
+                return None
+            self._seen.add(url)
+        crawler = self.registry.find_crawler(url)
+        if crawler is not None and depth < MAX_CRAWL_DEPTH:
+            with self.lock:
+                self.crawling += 1
+            self._crawl_pool.submit(self._crawl, crawler, link, depth)
+            return None
+        plugin = self.registry.find(url)
+        if plugin is None and not include_unsupported:
+            return None
+        if plugin is not None and plugin.NAMES:
+            link.host = plugin.NAMES[0]
+        crawled = CrawledLink(link, plugin, CheckState.PENDING if plugin else CheckState.UNSUPPORTED)
+        with self.lock:
+            self.links.append(crawled)
+        if plugin is not None:
+            self._pool.submit(self._check, crawled)
+        return crawled
+
+    def _crawl(self, crawler, source: DownloadLink, depth: int) -> None:
+        url = source.getPluginPatternMatcher()
+        parent_package = source.getFilePackage()
+
+        def accept(results: List[DownloadLink]) -> None:
+            for result in results:
+                if result.getFilePackage() is None and parent_package is not None:
+                    result._setFilePackage(parent_package)
+                self._add_link(result, depth + 1)
+            self._changed()
+
+        try:
+            plugin = crawler(PluginEnvironment(on_crawled=accept))
+            log.info("Crawling %s with %s", url, crawler.__name__)
+            accept(plugin.run_crawl(url))  # results that were distributed early are skipped as duplicates
+        except PluginException as e:
+            state = CheckState.OFFLINE if e.status == LinkStatus.ERROR_FILE_NOT_FOUND else CheckState.UNKNOWN
+            self._add_failed(source, state, e.message or e.status.name)
+        except requests.RequestException as e:
+            self._add_failed(source, CheckState.UNKNOWN, f"Network error: {type(e).__name__}")
+        except Exception as e:  # noqa: BLE001
+            log.exception("Crawler crashed for %s", url)
+            self._add_failed(source, CheckState.UNKNOWN, f"Crawler error: {e}")
+        finally:
+            with self.lock:
+                self.crawling -= 1
+                self._idle.notify_all()
+            self._changed()
+
+    def _add_failed(self, link: DownloadLink, state: CheckState, message: str) -> None:
+        with self.lock:
+            self.links.append(CrawledLink(link, None, state, message))
+
+    def wait_idle(self, timeout: Optional[float] = None) -> bool:
+        """Wait until all crawlers and link checks have finished."""
+        import time
+
+        end = None if timeout is None else time.monotonic() + timeout
+        with self.lock:
+            while self.crawling > 0 or any(c.state == CheckState.PENDING for c in self.links):
+                remaining = None if end is None else end - time.monotonic()
+                if remaining is not None and remaining <= 0:
+                    return False
+                self._idle.wait(0.2 if remaining is None else min(0.2, remaining))
+        return True
 
     def _check(self, crawled: CrawledLink) -> None:
         assert crawled.plugin is not None
@@ -122,6 +202,8 @@ class LinkGrabber:
         ids = {c.id for c in items}
         with self.lock:
             self.links = [c for c in self.links if c.id not in ids]
+            # allow adding the same URLs again later
+            self._seen -= {c.link.getPluginPatternMatcher() for c in items}
         self._changed()
         return [c.link for c in items if c.plugin is not None]
 
@@ -131,9 +213,11 @@ class LinkGrabber:
     def clear(self) -> None:
         with self.lock:
             self.links = []
+            self._seen.clear()
         self._changed()
 
     def shutdown(self) -> None:
+        self._crawl_pool.shutdown(wait=False, cancel_futures=True)
         self._pool.shutdown(wait=False, cancel_futures=True)
 
 

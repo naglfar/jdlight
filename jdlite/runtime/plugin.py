@@ -39,6 +39,8 @@ class PluginEnvironment:
     account_provider: Optional[Callable[[str], Optional[Account]]] = None
     #: is this a link check (False) or a real download (True)?
     is_download: bool = False
+    #: crawler plugins hand over results early through this callback (PluginForDecrypt.distribute)
+    on_crawled: Optional[Callable[[List[DownloadLink]], None]] = None
 
 
 class StreamTransform:
@@ -346,16 +348,46 @@ class PluginForHost(Plugin):
         raise PluginException(LinkStatus.ERROR_PLUGIN_DEFECT, "Final downloadurl did not lead to file content")
 
 
+class CryptedLink:
+    """Port of jd.plugins.CryptedLink: the URL a crawler works on."""
+
+    def __init__(self, url: str, source_url: Optional[str] = None):
+        self.url = url
+        self.source_url = source_url
+
+    def getCryptedUrl(self) -> str:
+        return self.url
+
+    def setCryptedUrl(self, url: str) -> None:
+        self.url = url
+
+    def getCryptedUrlAsString(self) -> str:
+        return self.url
+
+
 class PluginForDecrypt(Plugin):
-    """Base for crawler plugins (jd.plugins.PluginForDecrypt)."""
+    """Base for crawler plugins (jd.plugins.PluginForDecrypt).
+
+    ``decryptIt`` returns DownloadLinks; their URLs are processed again by the
+    link grabber (another crawler or a hoster plugin). A FilePackage set on a
+    result (``link._setFilePackage(fp)``) becomes the package in the link grabber.
+    """
 
     PRIORITY = 10
 
-    def decryptIt(self, url: str) -> List[DownloadLink]:
+    def decryptIt(self, param: CryptedLink) -> List[DownloadLink]:
         raise NotImplementedError
 
     def createDownloadlink(self, url: str) -> DownloadLink:
         return DownloadLink(None, url)
+
+    def distribute(self, *links: DownloadLink) -> None:
+        """Hand over results before the crawler has finished (JD: distribute)."""
+        if self.env.on_crawled is not None:
+            self.env.on_crawled(list(links))
+
+    def run_crawl(self, url: str) -> List[DownloadLink]:
+        return list(self.decryptIt(CryptedLink(url)) or [])
 
 
 __all__ = [
@@ -367,6 +399,7 @@ __all__ = [
     "PluginEnvironment",
     "PluginException",
     "PluginForDecrypt",
+    "CryptedLink",
     "PluginForHost",
     "Regex",
 ]

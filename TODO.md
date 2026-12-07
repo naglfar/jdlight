@@ -21,13 +21,43 @@ verified in the compiled binary.
 ## Plugin updates without rebuilding
 
 A compiled binary freezes the plugin state; JDownloader's strength is daily plugin updates.
+The Nuitka binary embeds a full CPython, so plain `.py` plugins can be imported at runtime.
 
-- [ ] Load template data (e.g. `xfs_hosts.json`) additionally from a user directory
-      (e.g. `~/.local/share/jdlite/plugins/`) so it can be updated without a rebuild.
-- [ ] Allow loading uncompiled Python plugins from the user directory at runtime.
-      Requires a stable plugin API: plugins only import `jdlite.runtime` plus a documented
-      stdlib whitelist that is guaranteed to be included in the build.
-- [ ] Update mechanism with signed plugin packages.
+Plan:
+
+| Part | Location | Updatable without a new build |
+|---|---|---|
+| Plugin API (`jdlite.runtime`), download engine, GUI | compiled into the binary | no |
+| Templates (XFS, YetiShare, …) and hoster plugins | `.py` in `~/.local/share/jdlite/plugins/` | yes |
+| Hoster data (`*_hosts.json`) | JSON in the same directory | yes |
+
+Built-in plugins stay in the binary as a baseline; a newer version of the same plugin in the
+user directory takes precedence.
+
+- [ ] **Versioned plugin API:** every plugin package declares the API version it needs
+      (e.g. `API >= 3`); incompatible plugins are skipped with a message. The API in the binary
+      may only be extended, never changed incompatibly.
+- [ ] **Absolute imports:** switch plugins from `from ...runtime import …` to
+      `from jdlite.runtime import …` so they also work outside the package.
+- [ ] **Allowed modules:** a documented whitelist (stdlib modules + `regex`, `requests`,
+      `cryptography`) that the build includes explicitly (Nuitka only bundles imported modules);
+      plugins importing anything else are disabled with a clear message.
+- [ ] **Python version:** distribute plugins as source (no `.pyc`); no syntax newer than the
+      Python version of the build.
+- [ ] **Registry load order:** templates, then hoster plugins, then JSON data; user directory
+      before binary, higher version wins.
+- [ ] **Signed updates:** `index.json` (versions + SHA-256 per file) signed with Ed25519
+      (`cryptography`), public key embedded in the binary, HTTPS only; files are accepted only if
+      signature and hashes match.
+- [ ] **Atomic switch:** download into a temp directory, verify, then replace the plugin directory
+      as a whole; on errors the previous state stays active.
+- [ ] **Own plugins:** optional separate directory without signature check, only when enabled
+      explicitly in the settings (plugins run with full user rights, there is no sandbox).
+- [ ] **Update source:** static directory (e.g. GitHub releases or a branch) with `index.json`,
+      `index.json.sig` and the plugin files; check at start and every few hours. The converter
+      pipeline produces new plugin states from the JD mirror.
+- [ ] **Verify in the Nuitka build:** load an external plugin from the user directory in the
+      compiled binary.
 
 ## Plugin behaviour
 
@@ -57,6 +87,13 @@ A compiled binary freezes the plugin state; JDownloader's strength is daily plug
 
 - [ ] Optionally use FlareSolverr sessions (`sessions.create`) to keep one browser per host.
 - [ ] Show "solving Cloudflare challenge" in the status column while FlareSolverr works.
+
+## Crawlers
+
+- [x] Crawler support in the link grabber (results are processed recursively, crawler packages
+      are kept); vipergirls.to threads and imx.to images verified live (184 images, MD5 ok).
+- [ ] Port `ImxToGallery` (`imx.to/g/<id>`) and `VipergirlsTo` (`/secure/<hex>` links).
+- [ ] Option "subfolder per package" for the download directory.
 
 ## Other
 

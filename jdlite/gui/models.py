@@ -122,7 +122,7 @@ class DownloadTableModel(_SnapshotModel):
 
 
 class LinkGrabberModel(_SnapshotModel):
-    HEADERS = ("Name", "Host", "Size", "Status", "URL")
+    HEADERS = ("Package", "Name", "Host", "Size", "Status", "URL")
 
     def __init__(self, grabber: LinkGrabber):
         super().__init__(lambda: grabber.links)
@@ -135,16 +135,20 @@ class LinkGrabberModel(_SnapshotModel):
         col = index.column()
         if role == Qt.DisplayRole:
             if col == 0:
-                return c.link.getName()
+                return c.package_name
             if col == 1:
-                return c.plugin.NAMES[0] if c.plugin and c.plugin.NAMES else c.link.host
+                return c.link.getName()
             if col == 2:
-                return format_size(c.link.getDownloadSize())
+                return c.plugin.NAMES[0] if c.plugin and c.plugin.NAMES else c.link.host
             if col == 3:
-                return c.state.value + (f": {c.message}" if c.message else "")
+                return format_size(c.link.getDownloadSize())
             if col == 4:
+                return c.state.value + (f": {c.message}" if c.message else "")
+            if col == 5:
                 return c.link.getPluginPatternMatcher()
-        if role == Qt.ForegroundRole and col == 3:
+        if role == Qt.ToolTipRole and col == 0 and c.link.getFilePackage() is not None:
+            return c.link.getFilePackage().comment or c.package_name
+        if role == Qt.ForegroundRole and col == 4:
             from PySide6.QtGui import QColor
 
             if c.state == CheckState.ONLINE:

@@ -12,7 +12,7 @@ from .errors import (AbortedException, AccountInvalidException, AccountRequiredE
                      AccountUnavailableException, LinkStatus, PluginException)
 from .form import Form, InputField, MethodType
 from .link import Account, AccountInfo, AccountType, AvailableStatus, DownloadLink, FilePackage
-from .plugin import DownloadInterface, Plugin, PluginEnvironment, PluginForDecrypt, PluginForHost
+from .plugin import CryptedLink, DownloadInterface, Plugin, PluginEnvironment, PluginForDecrypt, PluginForHost
 from .regex import Regex, quote
 
 __all__ = [name for name in dir() if not name.startswith("_")]

@@ -24,6 +24,7 @@ from .regex import Regex
 log = logging.getLogger(__name__)
 
 DEFAULT_USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"
+_BASE_HREF = re.compile(r"""<base\s[^>]*href\s*=\s*["']([^"']+)["']""", re.I)
 _SECOND_LEVEL = {"co", "com", "net", "org", "gov", "ac", "edu"}
 
 
@@ -254,8 +255,17 @@ class Browser:
                 self.session.cookies.clear(c.domain, c.path, c.name)
 
     # ---- request construction --------------------------------------------
+    def getBaseURL(self) -> Optional[str]:
+        """URL relative links resolve against: the page's <base href> if present, else the page URL."""
+        url = self.getURL()
+        if self.request is not None and self.request.html:
+            m = _BASE_HREF.search(self.request.html[:20000])
+            if m:
+                return urllib.parse.urljoin(url or "", m.group(1).strip())
+        return url
+
     def _abs(self, url: str) -> str:
-        base = self.getURL()
+        base = self.getBaseURL()
         return urllib.parse.urljoin(base, url) if base else url
 
     def createGetRequest(self, url: str) -> Request:
