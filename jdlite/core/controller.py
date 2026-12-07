@@ -290,6 +290,64 @@ class DownloadController:
             self._changed()
             self._wake.set()
 
+    # ---- renaming --------------------------------------------------------
+    def rename_item(self, it: DownloadItem, new_name: str) -> None:
+        """Rename the target file; files already on disk (finished or partial) are renamed too.
+
+        Raises ValueError with a user readable message if that is not possible.
+        """
+        new_name = new_name.strip()
+        if not new_name:
+            raise ValueError("The name must not be empty.")
+        with self.lock:
+            if it.state in ACTIVE_STATES:
+                raise ValueError("Stop the download before renaming it.")
+            disk_name = sanitize_filename(new_name)
+            if it.state == State.FINISHED and it.file_path and os.path.exists(it.file_path):
+                new_path = os.path.join(os.path.dirname(it.file_path), disk_name)
+                if new_path != it.file_path:
+                    if os.path.exists(new_path):
+                        raise ValueError(f"A file named \"{disk_name}\" already exists.")
+                    os.rename(it.file_path, new_path)
+                    it.file_path = new_path
+            else:
+                folder = self.target_dir(it)
+                old_part = os.path.join(folder, sanitize_filename(it.link.getName())) + ".part"
+                new_part = os.path.join(folder, disk_name) + ".part"
+                if os.path.exists(old_part) and old_part != new_part:
+                    if os.path.exists(new_part):
+                        raise ValueError(f"A partial download named \"{disk_name}\" already exists.")
+                    os.rename(old_part, new_part)
+                    if os.path.exists(old_part + ".json"):
+                        os.replace(old_part + ".json", new_part + ".json")
+            it.link.forced_name = new_name
+        self.save()
+        self._changed()
+
+    def rename_package(self, package: FilePackage, new_name: str) -> None:
+        """Rename a package; its subfolder is renamed as well if it already exists."""
+        new_name = new_name.strip()
+        if not new_name:
+            raise ValueError("The name must not be empty.")
+        with self.lock:
+            items = [it for it in self.items if it.package is package]
+            if any(it.state in ACTIVE_STATES for it in items):
+                raise ValueError("Stop the downloads of this package before renaming it.")
+            old_dir = self.target_dir(items[0]) if items else None
+            old_name = package.name
+            package.name = new_name
+            new_dir = self.target_dir(items[0]) if items else None
+            if old_dir and new_dir and old_dir != new_dir and os.path.isdir(old_dir):
+                if os.path.exists(new_dir):
+                    package.name = old_name
+                    raise ValueError(f"The folder \"{new_dir}\" already exists.")
+                os.rename(old_dir, new_dir)
+                for it in items:
+                    if it.file_path and it.file_path.startswith(old_dir + os.sep):
+                        it.file_path = new_dir + it.file_path[len(old_dir):]
+        self.save()
+        self._changed()
+
     def target_dir(self, it: DownloadItem) -> str:
         """Download folder of an item: package folder if set, else the download folder (+ package subfolder)."""
         if it.package.download_directory:

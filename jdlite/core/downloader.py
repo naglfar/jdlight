@@ -147,9 +147,10 @@ class HttpDownloader:
         link = self.dl.link
         if not self.dl.plugin.looksLikeDownloadableContent(con):
             self.dl.plugin.handleDownloadConnectionErrors(self.dl.browser, con)
-        name = link.getFinalFileName() or Plugin.getFileNameFromConnection(con) or link.getName()
+        name = link.forced_name or link.getFinalFileName() or Plugin.getFileNameFromConnection(con) or link.getName()
         name = sanitize_filename(name)
-        link.setFinalFileName(name)
+        if not link.forced_name:
+            link.setFinalFileName(name)
         if self.on_filename:
             self.on_filename(name)
         os.makedirs(self.target_dir, exist_ok=True)

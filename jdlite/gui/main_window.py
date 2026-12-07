@@ -248,6 +248,8 @@ def _make_tree(model: PackageTreeModel) -> QTreeView:
     view.header().setStretchLastSection(True)
     view.header().setSectionResizeMode(QHeaderView.Interactive)
     view.setContextMenuPolicy(Qt.CustomContextMenu)
+    # names are edited only via F2 / "Rename" (double click opens files / toggles packages)
+    view.setEditTriggers(QAbstractItemView.NoEditTriggers)
     return view
 
 
@@ -275,6 +277,7 @@ class MainWindow(QMainWindow):
         for col, width in enumerate((380, 110, 90, 130, 100, 70)):
             self.dl_view.setColumnWidth(col, width)
         self.dl_state = TreeState(self.dl_view, self.dl_model)
+        self.dl_model.rename_handler = self._rename_download
 
         self.lg_model = LinkGrabberTreeModel(grabber)
         self.lg_view = _make_tree(self.lg_model)
@@ -282,6 +285,13 @@ class MainWindow(QMainWindow):
         for col, width in enumerate((420, 110, 90, 170)):
             self.lg_view.setColumnWidth(col, width)
         self.lg_state = TreeState(self.lg_view, self.lg_model)
+        self.lg_model.rename_handler = self._rename_grabber
+        for view in (self.dl_view, self.lg_view):
+            rename = QAction("Rename", view)
+            rename.setShortcut(QKeySequence(Qt.Key_F2))
+            rename.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+            rename.triggered.connect(lambda checked=False, v=view: self._start_rename(v))
+            view.addAction(rename)
 
         grab_page = QWidget()
         grab_layout = QVBoxLayout(grab_page)
@@ -432,6 +442,7 @@ class MainWindow(QMainWindow):
             return
         menu = QMenu(self)
         menu.addAction("Add to downloads", lambda: self._confirm(selected_only=True))
+        self._add_rename_action(menu, self.lg_view)
         menu.addAction("Check again", lambda: self.grabber.recheck(items))
         menu.addAction("Copy URL", lambda: QGuiApplication.clipboard().setText(
             "\n".join(c.link.getPluginPatternMatcher() for c in items)))
@@ -448,11 +459,54 @@ class MainWindow(QMainWindow):
         menu.addAction("Start", lambda: self.controller.start_items(items))
         menu.addAction("Stop", lambda: [self.controller.stop_item(it) for it in items])
         menu.addAction("Open folder", lambda: self._open_folder(items[0]))
+        self._add_rename_action(menu, self.dl_view)
         menu.addAction("Copy URL", lambda: QGuiApplication.clipboard().setText(
             "\n".join(it.link.getPluginPatternMatcher() for it in items)))
         menu.addSeparator()
         menu.addAction("Remove", lambda: self.controller.remove(items))
         menu.exec(self.dl_view.viewport().mapToGlobal(pos))
+
+    # ---- renaming --------------------------------------------------------
+    def _add_rename_action(self, menu: QMenu, view: QTreeView) -> None:
+        action = menu.addAction("Rename", lambda: self._start_rename(view))
+        action.setShortcut(QKeySequence(Qt.Key_F2))
+        action.setEnabled(view.currentIndex().isValid())
+
+    @staticmethod
+    def _start_rename(view: QTreeView) -> None:
+        """Open the inline editor for the name of the current row (package or file)."""
+        current = view.currentIndex()
+        if current.isValid():
+            index = current.sibling(current.row(), 0)
+            view.setCurrentIndex(index)
+            view.scrollTo(index)
+            view.edit(index)
+
+    def _rename_download(self, kind: str, obj, new_name: str):
+        try:
+            if kind == "group":
+                package = obj.children[0].package
+                self.controller.rename_package(package, new_name)
+            else:
+                self.controller.rename_item(obj, new_name)
+        except (ValueError, OSError) as e:
+            QMessageBox.warning(self, "Rename", str(e))
+            return str(e)
+        return None
+
+    def _rename_grabber(self, kind: str, obj, new_name: str):
+        try:
+            if kind == "group":
+                was_expanded = ("g", obj.key) in self.lg_state.expanded
+                self.grabber.rename_group(list(obj.children), new_name)
+                if was_expanded:
+                    self.lg_state.expanded.add(("g", new_name.strip()))
+            else:
+                self.grabber.rename_link(obj, new_name)
+        except ValueError as e:
+            QMessageBox.warning(self, "Rename", str(e))
+            return str(e)
+        return None
 
     def _open_folder(self, item: DownloadItem) -> None:
         folder = os.path.dirname(item.file_path) if item.file_path else self.controller.target_dir(item)

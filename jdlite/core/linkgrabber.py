@@ -15,7 +15,7 @@ import requests
 
 from ..plugins.registry import PluginRegistry
 from ..runtime.errors import LinkStatus, PluginException
-from ..runtime.link import AvailableStatus, DownloadLink
+from ..runtime.link import AvailableStatus, DownloadLink, FilePackage
 from ..runtime.plugin import PluginEnvironment, PluginForHost
 
 log = logging.getLogger(__name__)
@@ -200,6 +200,27 @@ class LinkGrabber:
             if c.plugin is not None:
                 c.state, c.message = CheckState.PENDING, ""
                 self._pool.submit(self._check, c)
+        self._changed()
+
+    def rename_link(self, crawled: CrawledLink, new_name: str) -> None:
+        new_name = new_name.strip()
+        if not new_name:
+            raise ValueError("The name must not be empty.")
+        crawled.link.forced_name = new_name
+        self._changed()
+
+    def rename_group(self, items: List[CrawledLink], new_name: str) -> None:
+        """Give all links of a link grabber package a new (shared) package."""
+        new_name = new_name.strip()
+        if not new_name:
+            raise ValueError("The name must not be empty.")
+        old = items[0].link.getFilePackage() if items else None
+        package = FilePackage(new_name)
+        if old is not None:
+            package.comment = old.comment
+        with self.lock:
+            for c in items:
+                c.link._setFilePackage(package)
         self._changed()
 
     def take(self, items: List[CrawledLink]) -> List[DownloadLink]:

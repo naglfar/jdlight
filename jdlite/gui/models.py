@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, List, Optional, Sequence, Tuple
+from typing import Any, Callable, List, Optional, Sequence, Tuple
 
 from PySide6.QtCore import QAbstractItemModel, QModelIndex, Qt
 from PySide6.QtGui import QColor
@@ -31,6 +31,13 @@ def format_eta(seconds: float) -> str:
     return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
 
 
+def _size_text(total: int, unknown: bool) -> str:
+    """Package size: "?" if nothing is known, "x MiB+" if some sizes are still unknown."""
+    if total <= 0:
+        return "?" if unknown else format_size(0)
+    return format_size(total) + ("+" if unknown else "")
+
+
 @dataclass
 class Group:
     key: Any
@@ -46,6 +53,9 @@ class PackageTreeModel(QAbstractItemModel):
     def __init__(self) -> None:
         super().__init__()
         self.groups: List[Group] = []
+        #: called as handler(kind, obj, new_name) when a name is edited (F2 / "Rename");
+        #: returns an error message or None
+        self.rename_handler: Optional[Callable[[str, Any, str], Optional[str]]] = None
 
     # ---- to implement ----------------------------------------------------
     def build_groups(self) -> List[Group]:
@@ -116,10 +126,41 @@ class PackageTreeModel(QAbstractItemModel):
             return "group", self.groups[index.row()]
         return "item", self.groups[index.internalId() - 1].children[index.row()]
 
+    def edit_name(self, kind: str, obj: Any) -> str:
+        """Plain name shown in the editor."""
+        if kind == "group":
+            return obj.name
+        return self.item_link(obj).getName()
+
+    @staticmethod
+    def item_link(item: Any):
+        return item.link
+
+    def flags(self, index: QModelIndex):
+        flags = super().flags(index)
+        if index.isValid() and index.column() == 0 and self.rename_handler is not None:
+            flags |= Qt.ItemIsEditable
+        return flags
+
+    def setData(self, index: QModelIndex, value: Any, role=Qt.EditRole) -> bool:
+        if role != Qt.EditRole or not index.isValid() or index.column() != 0 or self.rename_handler is None:
+            return False
+        kind, obj = self.object_at(index)
+        new_name = str(value).strip()
+        if new_name == self.edit_name(kind, obj):
+            return False
+        error = self.rename_handler(kind, obj, new_name)
+        if error:
+            return False
+        self.dataChanged.emit(index, index)
+        return True
+
     def data(self, index: QModelIndex, role=Qt.DisplayRole):
         if not index.isValid():
             return None
         kind, obj = self.object_at(index)
+        if role == Qt.EditRole:
+            return self.edit_name(kind, obj) if index.column() == 0 else None
         if role == Qt.FontRole and kind == "group":
             from PySide6.QtGui import QFont
 
@@ -203,7 +244,7 @@ class DownloadTreeModel(PackageTreeModel):
         if col == 1:
             return ", ".join(sorted({it.link.host for it in items}))
         if col == 2:
-            return (format_size(total) + ("+" if unknown and total else "")) if role == Qt.DisplayRole else total
+            return _size_text(total, unknown) if role == Qt.DisplayRole else total
         if col == 3:
             return progress
         if col == 4:
@@ -292,7 +333,7 @@ class LinkGrabberTreeModel(PackageTreeModel):
         if col == 1:
             return ", ".join(sorted({self._host(c) for c in items}))
         if col == 2:
-            return format_size(total) + ("+" if any(s < 0 for s in sizes) and total else "") if role == Qt.DisplayRole else total
+            return _size_text(total, any(s < 0 for s in sizes)) if role == Qt.DisplayRole else total
         if col == 3:
             return ", ".join(f"{n} {state.value.lower()}" for state, n in counts.items() if n)
         return None

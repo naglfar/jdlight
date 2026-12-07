@@ -109,6 +109,8 @@ class DownloadLink:
         self.container_url: Optional[str] = None
         self.name: Optional[str] = None
         self.final_name: Optional[str] = None
+        #: name chosen by the user (rename); wins over anything a plugin sets
+        self.forced_name: Optional[str] = None
         self.download_size: int = -1
         self.verified_size: int = -1
         self.md5: Optional[str] = None
@@ -148,6 +150,8 @@ class DownloadLink:
 
     # ---- names -----------------------------------------------------------
     def getName(self) -> str:
+        if self.forced_name:
+            return self.forced_name
         if self.final_name:
             return self.final_name
         if self.name:
@@ -267,6 +271,7 @@ class DownloadLink:
             "content_url": self.content_url,
             "name": self.name,
             "final_name": self.final_name,
+            "forced_name": self.forced_name,
             "download_size": self.download_size,
             "verified_size": self.verified_size,
             "md5": self.md5,
@@ -280,6 +285,7 @@ class DownloadLink:
         link = cls(d.get("host"), d["url"], d.get("content_url"))
         link.name = d.get("name")
         link.final_name = d.get("final_name")
+        link.forced_name = d.get("forced_name")
         link.download_size = d.get("download_size", -1)
         link.verified_size = d.get("verified_size", -1)
         link.md5 = d.get("md5")
