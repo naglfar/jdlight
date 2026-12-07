@@ -140,7 +140,8 @@ def test_download_images_with_hash_check(server, tmp_path):
     links = lg.take(list(lg.links))
     lg.shutdown()
     ctrl = DownloadController(reg, Settings(download_dir=str(tmp_path), max_parallel=3))
-    items = ctrl.add(links, FilePackage("p"))
+    items = ctrl.add(links, FilePackage("Model / Set 01"))
+    pkg_dir = tmp_path / "Model \u2044 Set 01"  # package name becomes a subfolder, "/" -> fraction slash
     end = time.time() + 60
     while any(it.state not in (State.FINISHED, State.FAILED) for it in items) and time.time() < end:
         time.sleep(0.1)
@@ -150,10 +151,10 @@ def test_download_images_with_hash_check(server, tmp_path):
         it = by_name[f"{fid}.jpg"]
         if fid == "img00000004ab":
             assert it.state == State.FAILED and "MD5 mismatch" in it.message
-            assert not (tmp_path / f"{fid}.jpg").exists()
+            assert not (pkg_dir / f"{fid}.jpg").exists()
         else:
             assert it.state == State.FINISHED, it.message
-            assert (tmp_path / f"{fid}.jpg").read_bytes() == data
+            assert (pkg_dir / f"{fid}.jpg").read_bytes() == data
 
 
 def test_real_patterns():

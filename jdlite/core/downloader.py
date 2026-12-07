@@ -24,12 +24,45 @@ from ..runtime.plugin import DownloadInterface, Plugin
 log = logging.getLogger(__name__)
 
 _BUF = 64 * 1024
-_INVALID_CHARS = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
+#: "/" is the only character (besides NUL) that Linux forbids in names; it looks the same as
+#: U+2044 FRACTION SLASH, which KDE Dolphin uses as replacement as well
+FRACTION_SLASH = "\u2044"
+_CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
+_WINDOWS_INVALID = re.compile(r'[\\:*?"<>|]')
+_WINDOWS_RESERVED = re.compile(r"(?i)^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$")
+#: room for the ".part.json" suffix within the usual 255 byte limit of file names
+_MAX_NAME_BYTES = 240
 
 
-def sanitize_filename(name: str) -> str:
-    name = _INVALID_CHARS.sub("_", name).strip().strip(".")
-    return name[:240] or "download"
+def sanitize_filename(name: str, windows: Optional[bool] = None) -> str:
+    """Make a package or file name usable as a single path component.
+
+    Linux/macOS: only "/" is replaced (by the look-alike fraction slash); all other characters
+    stay. Control characters (newline, tab ...) are replaced by "_" on every platform.
+    Windows: additionally \\ : * ? " < > | become "_" and reserved device names are prefixed.
+    Leading dots are removed so that names never turn into hidden files or "." / "..".
+    """
+    if windows is None:
+        windows = os.name == "nt"
+    name = _CONTROL_CHARS.sub("_", name.replace("/", FRACTION_SLASH))
+    if windows:
+        name = _WINDOWS_INVALID.sub("_", name).rstrip(" .")
+        if _WINDOWS_RESERVED.match(name):
+            name = "_" + name
+    name = name.strip().lstrip(".").strip()
+    return _truncate_utf8(name, _MAX_NAME_BYTES) or "download"
+
+
+def _truncate_utf8(name: str, max_bytes: int) -> str:
+    """Shorten to max_bytes (UTF-8), keeping a short extension."""
+    if len(name.encode("utf-8")) <= max_bytes:
+        return name
+    base, ext = os.path.splitext(name)
+    if len(ext.encode("utf-8")) > 16:
+        base, ext = name, ""
+    budget = max_bytes - len(ext.encode("utf-8"))
+    base = base.encode("utf-8")[:budget].decode("utf-8", errors="ignore").rstrip()
+    return base + ext
 
 
 class SpeedLimiter:

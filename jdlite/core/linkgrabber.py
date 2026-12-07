@@ -62,6 +62,11 @@ class CrawledLink:
         fp = self.link.getFilePackage()
         return fp.getName() if fp is not None else ""
 
+    @property
+    def group_name(self) -> str:
+        """Package this link is shown in and added to: crawler package, else derived from the file name."""
+        return self.package_name or guess_package_name([self.link])
+
 
 #: crawlers may return links to further crawlers; stop after this many levels
 MAX_CRAWL_DEPTH = 5

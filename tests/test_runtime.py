@@ -73,3 +73,27 @@ def test_browser_against_fake_server():
 ])
 def test_apply_filename_extension(name, ext, expected):
     assert Plugin.applyFilenameExtension(name, ext) == expected
+
+
+@pytest.mark.parametrize("name,windows,expected", [
+    ("Lucky Number 13, x184, 09/09/2026", False, "Lucky Number 13, x184, 09⁄09⁄2026"),
+    ('a\\b:c*d?e"f<g>h|i', False, 'a\\b:c*d?e"f<g>h|i'),     # all allowed on Linux
+    ('a\\b:c*d?e"f<g>h|i', True, "a_b_c_d_e_f_g_h_i"),
+    ("line\nbreak\ttab", False, "line_break_tab"),
+    ("..hidden", False, "hidden"),
+    ("CON.txt", True, "_CON.txt"),
+    ("name. ", True, "name"),
+    ("", False, "download"),
+])
+def test_sanitize_filename(name, windows, expected):
+    from jdlite.core.downloader import sanitize_filename
+
+    assert sanitize_filename(name, windows=windows) == expected
+
+
+def test_sanitize_filename_limits_utf8_bytes():
+    from jdlite.core.downloader import sanitize_filename
+
+    name = "テスト" * 60 + ".jpg"  # 3 bytes per char
+    result = sanitize_filename(name, windows=False)
+    assert result.endswith(".jpg") and len(result.encode()) <= 240

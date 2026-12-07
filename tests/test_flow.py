@@ -71,7 +71,7 @@ def test_xfs_full_download_with_forms_wait_and_captcha(tmp_path):
         assert item.state == State.FINISHED, item.message
         with open(item.file_path, "rb") as fh:
             assert hashlib.sha256(fh.read()).digest() == hashlib.sha256(FILE_DATA).digest()
-        assert os.path.basename(item.file_path) == FILE_NAME
+        assert item.file_path == os.path.join(str(tmp_path), "pkg", FILE_NAME)
         ctrl.shutdown()
 
 
@@ -138,3 +138,12 @@ def test_registry_loads_converted_hosts():
     assert cls is not None and cls.HOST == "filepro.live"
     assert reg.find("https://example.com/file.zip") is DirectHTTP
     assert reg.find("https://example.com/page") is None
+
+
+def test_subfolder_per_package_can_be_disabled(tmp_path):
+    with FakeServer() as srv:
+        ctrl = DownloadController(_registry(), Settings(download_dir=str(tmp_path), subfolder_per_package=False))
+        [item] = ctrl.add([DownloadLink(None, f"{srv.base}/direct/{FILE_NAME}")], FilePackage("pkg"))
+        assert _wait(lambda: item.state in (State.FINISHED, State.FAILED))
+        assert item.file_path == os.path.join(str(tmp_path), FILE_NAME)
+        ctrl.shutdown()

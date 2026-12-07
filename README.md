@@ -28,6 +28,8 @@ packaging/build_nuitka.sh            # -> build/nuitka/launcher.dist/jdlite.bin
 The result is a self-contained folder (~440 MB, of which ~250 MB is QtWebEngine/Chromium)
 that runs without a Python installation.
 
+Downloads are stored in `<download folder>/<package name>/` (can be switched off in the settings).
+
 Settings: `~/.config/jdlite/settings.json`, download list: `~/.local/share/jdlite/downloads.json`.
 
 ## Layout

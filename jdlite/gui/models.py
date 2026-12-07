@@ -1,14 +1,21 @@
-"""Qt table models for the download list and the linkgrabber."""
+"""Qt tree models: packages with their links, for the download list and the link grabber."""
 
 from __future__ import annotations
 
-from typing import Any, Callable, List, Sequence
+from dataclasses import dataclass, field
+from typing import Any, List, Optional, Sequence, Tuple
 
-from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt
+from PySide6.QtCore import QAbstractItemModel, QModelIndex, Qt
+from PySide6.QtGui import QColor
 
 from ..core.controller import DownloadController, DownloadItem, State
 from ..core.linkgrabber import CheckState, CrawledLink, LinkGrabber
 from ..runtime.encoding import format_size
+
+#: role that returns sortable raw values (numbers for sizes/progress/speed)
+SORT_ROLE = Qt.UserRole + 1
+GREEN = QColor("#2e7d32")
+RED = QColor("#c62828")
 
 
 def format_speed(bps: float) -> str:
@@ -24,20 +31,78 @@ def format_eta(seconds: float) -> str:
     return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
 
 
-class _SnapshotModel(QAbstractTableModel):
-    """Keeps a snapshot list of row objects; refresh() syncs it with the source."""
+@dataclass
+class Group:
+    key: Any
+    name: str
+    children: List[Any] = field(default_factory=list)
+
+
+class PackageTreeModel(QAbstractItemModel):
+    """Two-level model: package rows (internalId 0) with link rows (internalId = package row + 1)."""
 
     HEADERS: Sequence[str] = ()
 
-    def __init__(self, source: Callable[[], List[Any]]):
+    def __init__(self) -> None:
         super().__init__()
-        self._source = source
-        self.rows: List[Any] = []
+        self.groups: List[Group] = []
 
-    def rowCount(self, parent=QModelIndex()) -> int:  # noqa: B008
-        return 0 if parent.isValid() else len(self.rows)
+    # ---- to implement ----------------------------------------------------
+    def build_groups(self) -> List[Group]:
+        raise NotImplementedError
 
-    def columnCount(self, parent=QModelIndex()) -> int:  # noqa: B008
+    def group_data(self, group: Group, col: int, role: int) -> Any:
+        raise NotImplementedError
+
+    def item_data(self, item: Any, col: int, role: int) -> Any:
+        raise NotImplementedError
+
+    @staticmethod
+    def item_key(item: Any) -> Any:
+        return item.id
+
+    # ---- structure -------------------------------------------------------
+    def refresh(self) -> None:
+        new = self.build_groups()
+        old_shape = [(g.key, [self.item_key(c) for c in g.children]) for g in self.groups]
+        new_shape = [(g.key, [self.item_key(c) for c in g.children]) for g in new]
+        if old_shape != new_shape:
+            self.beginResetModel()
+            self.groups = new
+            self.endResetModel()
+            return
+        self.groups = new
+        last_col = len(self.HEADERS) - 1
+        if self.groups:
+            self.dataChanged.emit(self.index(0, 0), self.index(len(self.groups) - 1, last_col))
+        for row, group in enumerate(self.groups):
+            if group.children:
+                parent = self.index(row, 0)
+                self.dataChanged.emit(self.index(0, 0, parent), self.index(len(group.children) - 1, last_col, parent))
+
+    def index(self, row: int, column: int, parent: QModelIndex = QModelIndex()) -> QModelIndex:  # noqa: B008
+        if not parent.isValid():
+            if 0 <= row < len(self.groups):
+                return self.createIndex(row, column, 0)
+            return QModelIndex()
+        if parent.internalId() == 0 and 0 <= parent.row() < len(self.groups):
+            if 0 <= row < len(self.groups[parent.row()].children):
+                return self.createIndex(row, column, parent.row() + 1)
+        return QModelIndex()
+
+    def parent(self, index: QModelIndex = QModelIndex()) -> QModelIndex:  # noqa: B008
+        if not index.isValid() or index.internalId() == 0:
+            return QModelIndex()
+        return self.createIndex(index.internalId() - 1, 0, 0)
+
+    def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:  # noqa: B008
+        if not parent.isValid():
+            return len(self.groups)
+        if parent.internalId() == 0 and parent.column() == 0 and 0 <= parent.row() < len(self.groups):
+            return len(self.groups[parent.row()].children)
+        return 0
+
+    def columnCount(self, parent: QModelIndex = QModelIndex()) -> int:  # noqa: B008
         return len(self.HEADERS)
 
     def headerData(self, section, orientation, role=Qt.DisplayRole):
@@ -45,114 +110,238 @@ class _SnapshotModel(QAbstractTableModel):
             return self.HEADERS[section]
         return None
 
-    def refresh(self) -> None:
-        new_rows = list(self._source())
-        if [id(r) for r in new_rows] != [id(r) for r in self.rows]:
-            self.beginResetModel()
-            self.rows = new_rows
-            self.endResetModel()
-        elif self.rows:
-            self.dataChanged.emit(self.index(0, 0), self.index(len(self.rows) - 1, len(self.HEADERS) - 1))
+    def object_at(self, index: QModelIndex) -> Tuple[str, Any]:
+        """("group", Group) or ("item", item)."""
+        if index.internalId() == 0:
+            return "group", self.groups[index.row()]
+        return "item", self.groups[index.internalId() - 1].children[index.row()]
 
-    def row_object(self, row: int) -> Any:
-        return self.rows[row]
+    def data(self, index: QModelIndex, role=Qt.DisplayRole):
+        if not index.isValid():
+            return None
+        kind, obj = self.object_at(index)
+        if role == Qt.FontRole and kind == "group":
+            from PySide6.QtGui import QFont
+
+            font = QFont()
+            font.setBold(True)
+            return font
+        if kind == "group":
+            return self.group_data(obj, index.column(), role)
+        return self.item_data(obj, index.column(), role)
 
 
-class DownloadTableModel(_SnapshotModel):
-    HEADERS = ("Package", "Name", "Host", "Size", "Progress", "Speed", "ETA", "Status")
-    PROGRESS_COLUMN = 4
+# ---------------------------------------------------------------------------
+# downloads
+# ---------------------------------------------------------------------------
+class DownloadTreeModel(PackageTreeModel):
+    HEADERS = ("Name", "Host", "Size", "Progress", "Speed", "ETA", "Status")
+    PROGRESS_COLUMN = 3
 
     def __init__(self, controller: DownloadController):
-        super().__init__(lambda: controller.items)
+        super().__init__()
         self.controller = controller
         self._speeds: dict = {}
 
-    def refresh(self) -> None:
+    def build_groups(self) -> List[Group]:
         self._speeds = {it.id: (it.progress.speed() if it.progress and it.state == State.DOWNLOADING else 0.0)
                         for it in self.controller.items}
-        super().refresh()
+        groups: dict = {}
+        for it in list(self.controller.items):
+            group = groups.get(it.package.id)
+            if group is None:
+                group = groups[it.package.id] = Group(it.package.id, it.package.name)
+            group.children.append(it)
+        return list(groups.values())
 
     def speed_of(self, item: DownloadItem) -> float:
         return self._speeds.get(item.id, 0.0)
 
+    @staticmethod
+    def _loaded_total(item: DownloadItem) -> Tuple[int, int]:
+        total = item.progress.total if item.progress and item.progress.total > 0 else item.link.getDownloadSize()
+        if item.state == State.FINISHED:
+            return max(total, 0), max(total, 0)
+        return (item.progress.loaded if item.progress else 0), total
+
     def progress_of(self, item: DownloadItem) -> int:
         if item.state == State.FINISHED:
             return 100
-        total = item.progress.total if item.progress and item.progress.total > 0 else item.link.getDownloadSize()
-        if total <= 0 or item.progress is None:
-            return 0
-        return min(100, int(item.progress.loaded * 100 / total))
+        loaded, total = self._loaded_total(item)
+        return min(100, int(loaded * 100 / total)) if total > 0 else 0
 
-    def data(self, index: QModelIndex, role=Qt.DisplayRole):
-        if not index.isValid():
+    def _group_totals(self, group: Group):
+        loaded = total = 0
+        unknown = False
+        for it in group.children:
+            done, size = self._loaded_total(it)
+            if size <= 0:
+                unknown = True
+            else:
+                loaded, total = loaded + done, total + size
+        speed = sum(self.speed_of(it) for it in group.children)
+        return loaded, total, unknown, speed
+
+    def group_data(self, group: Group, col: int, role: int) -> Any:
+        if role not in (Qt.DisplayRole, SORT_ROLE, Qt.ToolTipRole, Qt.ForegroundRole):
             return None
-        item: DownloadItem = self.rows[index.row()]
-        col = index.column()
-        if role == Qt.DisplayRole:
-            if col == 0:
-                return item.package.name
-            if col == 1:
-                return item.link.getName()
-            if col == 2:
-                return item.link.host
-            if col == 3:
-                return format_size(item.link.getDownloadSize())
-            if col == 4:
-                return self.progress_of(item)
-            if col == 5:
-                return format_speed(self.speed_of(item))
-            if col == 6:
-                speed = self.speed_of(item)
-                total = item.link.getDownloadSize()
-                if speed > 0 and total > 0 and item.progress:
-                    return format_eta((total - item.progress.loaded) / speed)
-                return ""
-            if col == 7:
-                return item.state.value + (f": {item.message}" if item.message else "")
+        loaded, total, unknown, speed = self._group_totals(group)
+        items: List[DownloadItem] = group.children
+        finished = sum(1 for it in items if it.state == State.FINISHED)
+        failed = sum(1 for it in items if it.state in (State.FAILED, State.OFFLINE))
+        if role == Qt.ForegroundRole:
+            if col == 6 and finished == len(items):
+                return GREEN
+            if col == 6 and failed:
+                return RED
+            return None
+        if role == Qt.ToolTipRole:
+            return group.name
+        progress = 100 if finished == len(items) else (min(100, int(loaded * 100 / total)) if total > 0 else 0)
+        if col == 0:
+            return f"{group.name}  ({len(items)})" if role == Qt.DisplayRole else group.name.lower()
+        if col == 1:
+            return ", ".join(sorted({it.link.host for it in items}))
+        if col == 2:
+            return (format_size(total) + ("+" if unknown and total else "")) if role == Qt.DisplayRole else total
+        if col == 3:
+            return progress
+        if col == 4:
+            return format_speed(speed) if role == Qt.DisplayRole else speed
+        if col == 5:
+            return format_eta((total - loaded) / speed) if speed > 0 and total > 0 else ""
+        if col == 6:
+            active = sum(1 for it in items if it.state == State.DOWNLOADING)
+            parts = [f"{finished}/{len(items)} finished"]
+            if active:
+                parts.insert(0, f"Downloading ({active})")
+            if failed:
+                parts.append(f"{failed} failed")
+            return ", ".join(parts)
+        return None
+
+    def item_data(self, item: DownloadItem, col: int, role: int) -> Any:
         if role == Qt.ToolTipRole:
             return f"{item.link.getPluginPatternMatcher()}\n{item.message}"
-        if role == Qt.ForegroundRole and col == 7:
-            from PySide6.QtGui import QColor
-
-            if item.state == State.FINISHED:
-                return QColor("#2e7d32")
-            if item.state in (State.FAILED, State.OFFLINE):
-                return QColor("#c62828")
+        if role == Qt.ForegroundRole:
+            if col == 6 and item.state == State.FINISHED:
+                return GREEN
+            if col == 6 and item.state in (State.FAILED, State.OFFLINE):
+                return RED
+            return None
+        if role not in (Qt.DisplayRole, SORT_ROLE):
+            return None
+        speed = self.speed_of(item)
+        if col == 0:
+            return item.link.getName() if role == Qt.DisplayRole else item.link.getName().lower()
+        if col == 1:
+            return item.link.host
+        if col == 2:
+            size = item.link.getDownloadSize()
+            return format_size(size) if role == Qt.DisplayRole else size
+        if col == 3:
+            return self.progress_of(item)
+        if col == 4:
+            return format_speed(speed) if role == Qt.DisplayRole else speed
+        if col == 5:
+            loaded, total = self._loaded_total(item)
+            return format_eta((total - loaded) / speed) if speed > 0 and total > 0 else ""
+        if col == 6:
+            return item.state.value + (f": {item.message}" if item.message else "")
         return None
 
 
-class LinkGrabberModel(_SnapshotModel):
-    HEADERS = ("Package", "Name", "Host", "Size", "Status", "URL")
+# ---------------------------------------------------------------------------
+# link grabber
+# ---------------------------------------------------------------------------
+class LinkGrabberTreeModel(PackageTreeModel):
+    HEADERS = ("Name", "Host", "Size", "Status", "URL")
 
     def __init__(self, grabber: LinkGrabber):
-        super().__init__(lambda: grabber.links)
+        super().__init__()
         self.grabber = grabber
 
-    def data(self, index: QModelIndex, role=Qt.DisplayRole):
-        if not index.isValid():
-            return None
-        c: CrawledLink = self.rows[index.row()]
-        col = index.column()
-        if role == Qt.DisplayRole:
-            if col == 0:
-                return c.package_name
-            if col == 1:
-                return c.link.getName()
-            if col == 2:
-                return c.plugin.NAMES[0] if c.plugin and c.plugin.NAMES else c.link.host
-            if col == 3:
-                return format_size(c.link.getDownloadSize())
-            if col == 4:
-                return c.state.value + (f": {c.message}" if c.message else "")
-            if col == 5:
-                return c.link.getPluginPatternMatcher()
-        if role == Qt.ToolTipRole and col == 0 and c.link.getFilePackage() is not None:
-            return c.link.getFilePackage().comment or c.package_name
-        if role == Qt.ForegroundRole and col == 4:
-            from PySide6.QtGui import QColor
+    def build_groups(self) -> List[Group]:
+        groups: dict = {}
+        for c in list(self.grabber.links):
+            name = c.group_name
+            group = groups.get(name)
+            if group is None:
+                group = groups[name] = Group(name, name)
+            group.children.append(c)
+        return list(groups.values())
 
-            if c.state == CheckState.ONLINE:
-                return QColor("#2e7d32")
-            if c.state in (CheckState.OFFLINE, CheckState.UNSUPPORTED):
-                return QColor("#c62828")
+    def group_data(self, group: Group, col: int, role: int) -> Any:
+        items: List[CrawledLink] = group.children
+        if role == Qt.ToolTipRole:
+            fp = items[0].link.getFilePackage() if items else None
+            return (fp.comment if fp is not None and fp.comment else None) or group.name
+        counts = {state: sum(1 for c in items if c.state == state) for state in CheckState}
+        if role == Qt.ForegroundRole and col == 3:
+            if counts[CheckState.ONLINE] == len(items):
+                return GREEN
+            if counts[CheckState.OFFLINE] or counts[CheckState.UNSUPPORTED]:
+                return RED
+            return None
+        if role not in (Qt.DisplayRole, SORT_ROLE):
+            return None
+        sizes = [c.link.getDownloadSize() for c in items]
+        total = sum(s for s in sizes if s > 0)
+        if col == 0:
+            return f"{group.name}  ({len(items)})" if role == Qt.DisplayRole else group.name.lower()
+        if col == 1:
+            return ", ".join(sorted({self._host(c) for c in items}))
+        if col == 2:
+            return format_size(total) + ("+" if any(s < 0 for s in sizes) and total else "") if role == Qt.DisplayRole else total
+        if col == 3:
+            return ", ".join(f"{n} {state.value.lower()}" for state, n in counts.items() if n)
         return None
+
+    @staticmethod
+    def _host(c: CrawledLink) -> str:
+        return c.plugin.NAMES[0] if c.plugin and c.plugin.NAMES else c.link.host
+
+    def item_data(self, c: CrawledLink, col: int, role: int) -> Any:
+        if role == Qt.ForegroundRole and col == 3:
+            if c.state == CheckState.ONLINE:
+                return GREEN
+            if c.state in (CheckState.OFFLINE, CheckState.UNSUPPORTED):
+                return RED
+            return None
+        if role == Qt.ToolTipRole:
+            return c.link.getPluginPatternMatcher()
+        if role not in (Qt.DisplayRole, SORT_ROLE):
+            return None
+        if col == 0:
+            return c.link.getName() if role == Qt.DisplayRole else c.link.getName().lower()
+        if col == 1:
+            return self._host(c)
+        if col == 2:
+            size = c.link.getDownloadSize()
+            return format_size(size) if role == Qt.DisplayRole else size
+        if col == 3:
+            return c.state.value + (f": {c.message}" if c.message else "")
+        if col == 4:
+            return c.link.getPluginPatternMatcher()
+        return None
+
+
+def selected_objects(view, model: PackageTreeModel) -> List[Any]:
+    """Items of the selected rows; a selected package row stands for all its items."""
+    proxy = view.model()
+    result: List[Any] = []
+    seen = set()
+    for index in view.selectionModel().selectedRows():
+        kind, obj = model.object_at(proxy.mapToSource(index))
+        for item in (obj.children if kind == "group" else [obj]):
+            if model.item_key(item) not in seen:
+                seen.add(model.item_key(item))
+                result.append(item)
+    return result
+
+
+def find_group(model: PackageTreeModel, key: Any) -> Optional[int]:
+    for row, group in enumerate(model.groups):
+        if group.key == key:
+            return row
+    return None

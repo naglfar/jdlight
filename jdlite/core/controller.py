@@ -18,7 +18,7 @@ from ..runtime.captcha import CaptchaSolver, NoCaptchaSolver
 from ..runtime.errors import AbortedException, LinkStatus, PluginException
 from ..runtime.link import DownloadLink, FilePackage
 from ..runtime.plugin import DownloadInterface, PluginEnvironment
-from .downloader import HttpDownloader, SpeedLimiter, TransferProgress
+from .downloader import HttpDownloader, SpeedLimiter, TransferProgress, sanitize_filename
 from .settings import Settings
 
 log = logging.getLogger(__name__)
@@ -254,7 +254,7 @@ class DownloadController:
         def handle_download(dl: DownloadInterface) -> None:
             it.state, it.message = State.DOWNLOADING, ""
             self._changed()
-            target = it.package.download_directory or self.settings.download_dir
+            target = self.target_dir(it)
             downloader = HttpDownloader(dl, target, it.progress, abort, self.limiter, self.settings.chunks)
             it.file_path = dl.final_path = downloader.run()
 
@@ -289,6 +289,15 @@ class DownloadController:
             self.save()
             self._changed()
             self._wake.set()
+
+    def target_dir(self, it: DownloadItem) -> str:
+        """Download folder of an item: package folder if set, else the download folder (+ package subfolder)."""
+        if it.package.download_directory:
+            return it.package.download_directory
+        base = self.settings.download_dir
+        if self.settings.subfolder_per_package and it.package.name:
+            return os.path.join(base, sanitize_filename(it.package.name))
+        return base
 
     def _retry(self, it: DownloadItem, message: str, wait_ms: int) -> None:
         it.attempts += 1

@@ -34,6 +34,8 @@ class Settings:
     speed_limit_kib: int = 0
     autostart: bool = True
     clipboard_monitor: bool = False
+    #: download each package into "<download dir>/<package name>/"
+    subfolder_per_package: bool = True
     linkcheck_threads: int = 4
     #: proxy URL, e.g. http://127.0.0.1:8080 (FlareSolverr/mitmproxy) or socks5h://host:port
     proxy: str = ""

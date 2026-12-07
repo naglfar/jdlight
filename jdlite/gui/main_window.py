@@ -12,16 +12,16 @@ from PySide6.QtGui import QAction, QDesktopServices, QGuiApplication, QKeySequen
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QDialog, QDialogButtonBox, QFileDialog,
                                QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMainWindow, QMenu,
                                QMessageBox, QPlainTextEdit, QPushButton, QSpinBox, QStyle,
-                               QStyledItemDelegate, QStyleOptionProgressBar, QTableView, QTabWidget, QToolBar,
+                               QStyledItemDelegate, QStyleOptionProgressBar, QTabWidget, QToolBar, QTreeView,
                                QVBoxLayout, QWidget)
 
 from ..core.controller import DownloadController, DownloadItem, State
-from ..core.linkgrabber import CheckState, CrawledLink, LinkGrabber, guess_package_name
+from ..core.linkgrabber import CheckState, CrawledLink, LinkGrabber
 from ..core.settings import Settings
 from ..runtime.link import FilePackage
 from . import icons
 from .captcha import QtCaptchaSolver
-from .models import DownloadTableModel, LinkGrabberModel, format_speed
+from .models import DownloadTreeModel, LinkGrabberTreeModel, PackageTreeModel, format_speed, selected_objects
 
 
 class ProgressDelegate(QStyledItemDelegate):
@@ -79,6 +79,9 @@ class SettingsDialog(QDialog):
         self.autostart = QCheckBox("Start downloads after adding")
         self.autostart.setChecked(settings.autostart)
         form.addRow(self.autostart)
+        self.subfolder = QCheckBox("Create a subfolder per package")
+        self.subfolder.setChecked(settings.subfolder_per_package)
+        form.addRow(self.subfolder)
         self.clipboard = QCheckBox("Monitor clipboard")
         self.clipboard.setChecked(settings.clipboard_monitor)
         form.addRow(self.clipboard)
@@ -178,6 +181,7 @@ class SettingsDialog(QDialog):
         s.speed_limit_kib = self.limit.value()
         s.autostart = self.autostart.isChecked()
         s.clipboard_monitor = self.clipboard.isChecked()
+        s.subfolder_per_package = self.subfolder.isChecked()
         s.proxy = self.proxy_edit.text().strip()
         s.proxy_hosts = self.proxy_hosts_edit.text().strip()
         s.proxy_ca_file = self.ca_edit.text().strip()
@@ -187,19 +191,62 @@ class SettingsDialog(QDialog):
         s.apply_network()
 
 
-def _make_table(model) -> QTableView:
-    view = QTableView()
+class TreeState:
+    """Keeps expanded packages and the selection of a package tree across model resets."""
+
+    def __init__(self, view: QTreeView, model: PackageTreeModel):
+        self.view = view
+        self.model = model
+        self.expanded: set = set()
+        self._selected: set = set()
+        proxy = view.model()
+        proxy.modelAboutToBeReset.connect(self._save)
+        proxy.modelReset.connect(self._restore)
+        view.expanded.connect(lambda idx: self.expanded.add(self._key(idx)))
+        view.collapsed.connect(lambda idx: self.expanded.discard(self._key(idx)))
+
+    def _key(self, proxy_index):
+        kind, obj = self.model.object_at(self.view.model().mapToSource(proxy_index))
+        return ("g", obj.key) if kind == "group" else ("i", self.model.item_key(obj))
+
+    def _save(self) -> None:
+        self._selected = {self._key(i) for i in self.view.selectionModel().selectedRows()}
+
+    def _restore(self) -> None:
+        proxy = self.view.model()
+        selection = self.view.selectionModel()
+        from PySide6.QtCore import QItemSelectionModel
+
+        for row in range(proxy.rowCount()):
+            index = proxy.index(row, 0)
+            key = self._key(index)
+            if key[1] in self.expanded or key in self.expanded:
+                self.view.setExpanded(index, True)
+            if key in self._selected:
+                selection.select(index, QItemSelectionModel.Select | QItemSelectionModel.Rows)
+            for child_row in range(proxy.rowCount(index)):
+                child = proxy.index(child_row, 0, index)
+                if self._key(child) in self._selected:
+                    selection.select(child, QItemSelectionModel.Select | QItemSelectionModel.Rows)
+
+
+def _make_tree(model: PackageTreeModel) -> QTreeView:
+    from .models import SORT_ROLE
+
+    view = QTreeView()
     proxy = QSortFilterProxyModel(view)
     proxy.setSourceModel(model)
+    proxy.setSortRole(SORT_ROLE)
     view.setModel(proxy)
     view.setSortingEnabled(True)
+    view.sortByColumn(-1, Qt.AscendingOrder)  # keep insertion order until the user sorts
     view.setSelectionBehavior(QAbstractItemView.SelectRows)
     view.setSelectionMode(QAbstractItemView.ExtendedSelection)
     view.setAlternatingRowColors(True)
-    view.verticalHeader().hide()
-    view.verticalHeader().setDefaultSectionSize(24)
-    view.horizontalHeader().setStretchLastSection(True)
-    view.horizontalHeader().setSectionResizeMode(QHeaderView.Interactive)
+    view.setUniformRowHeights(True)
+    view.setAllColumnsShowFocus(True)
+    view.header().setStretchLastSection(True)
+    view.header().setSectionResizeMode(QHeaderView.Interactive)
     view.setContextMenuPolicy(Qt.CustomContextMenu)
     return view
 
@@ -219,20 +266,22 @@ class MainWindow(QMainWindow):
         controller.add_listener(self._dirty.set)
         grabber.add_listener(self._dirty.set)
 
-        # --- tables -----------------------------------------------------
-        self.dl_model = DownloadTableModel(controller)
-        self.dl_view = _make_table(self.dl_model)
-        self.dl_view.setItemDelegateForColumn(DownloadTableModel.PROGRESS_COLUMN, ProgressDelegate(self.dl_view))
+        # --- package trees ----------------------------------------------
+        self.dl_model = DownloadTreeModel(controller)
+        self.dl_view = _make_tree(self.dl_model)
+        self.dl_view.setItemDelegateForColumn(DownloadTreeModel.PROGRESS_COLUMN, ProgressDelegate(self.dl_view))
         self.dl_view.customContextMenuRequested.connect(self._download_menu)
         self.dl_view.doubleClicked.connect(self._open_download)
-        for col, width in enumerate((140, 300, 110, 90, 130, 100, 70)):
+        for col, width in enumerate((380, 110, 90, 130, 100, 70)):
             self.dl_view.setColumnWidth(col, width)
+        self.dl_state = TreeState(self.dl_view, self.dl_model)
 
-        self.lg_model = LinkGrabberModel(grabber)
-        self.lg_view = _make_table(self.lg_model)
+        self.lg_model = LinkGrabberTreeModel(grabber)
+        self.lg_view = _make_tree(self.lg_model)
         self.lg_view.customContextMenuRequested.connect(self._grabber_menu)
-        for col, width in enumerate((220, 260, 110, 90, 160)):
+        for col, width in enumerate((420, 110, 90, 170)):
             self.lg_view.setColumnWidth(col, width)
+        self.lg_state = TreeState(self.lg_view, self.lg_model)
 
         grab_page = QWidget()
         grab_layout = QVBoxLayout(grab_page)
@@ -327,10 +376,9 @@ class MainWindow(QMainWindow):
         self.tabs.setTabText(0, f"Downloads ({len(self.controller.items)})")
 
     # ---- selection helpers -----------------------------------------------
-    def _selected(self, view: QTableView, model) -> List:
-        proxy = view.model()
-        rows = {proxy.mapToSource(i).row() for i in view.selectionModel().selectedRows()}
-        return [model.row_object(r) for r in sorted(rows) if r < len(model.rows)]
+    @staticmethod
+    def _selected(view: QTreeView, model: PackageTreeModel) -> List:
+        return selected_objects(view, model)
 
     # ---- linkgrabber -----------------------------------------------------
     def add_links_dialog(self) -> None:
@@ -367,20 +415,13 @@ class MainWindow(QMainWindow):
         if not items:
             QMessageBox.information(self, "jdlite", "No links to add (still being checked or offline?).")
             return
-        links = self.grabber.take(items)
         forced_name = self.package_edit.text().strip()
         self.package_edit.clear()
-        if forced_name:
-            groups = {forced_name: links}
-        else:
-            # one download package per crawler package (e.g. per forum post), the rest together
-            groups = {}
-            for link in links:
-                fp = link.getFilePackage()
-                groups.setdefault(fp.getName() if fp is not None else "", []).append(link)
-            if "" in groups:
-                rest = groups.pop("")
-                groups[guess_package_name(rest)] = groups.get(guess_package_name(rest), []) + rest
+        # the same packages as shown in the link grabber (crawler package or derived from the file name)
+        groups: dict = {}
+        for c in items:
+            groups.setdefault(forced_name or c.group_name, []).append(c.link)
+        self.grabber.take(items)
         for name, group in groups.items():
             self.controller.add(group, FilePackage(name), autostart=self.settings.autostart)
         self.tabs.setCurrentIndex(0)
@@ -414,12 +455,15 @@ class MainWindow(QMainWindow):
         menu.exec(self.dl_view.viewport().mapToGlobal(pos))
 
     def _open_folder(self, item: DownloadItem) -> None:
-        folder = os.path.dirname(item.file_path) if item.file_path else (
-            item.package.download_directory or self.settings.download_dir)
+        folder = os.path.dirname(item.file_path) if item.file_path else self.controller.target_dir(item)
+        if not os.path.isdir(folder):
+            folder = self.settings.download_dir
         QDesktopServices.openUrl(QUrl.fromLocalFile(folder))
 
     def _open_download(self, index: QModelIndex) -> None:
-        item = self.dl_model.row_object(self.dl_view.model().mapToSource(index).row())
+        kind, item = self.dl_model.object_at(self.dl_view.model().mapToSource(index))
+        if kind != "item":
+            return  # double click on a package expands/collapses it
         if item.state == State.FINISHED and item.file_path and os.path.exists(item.file_path):
             QDesktopServices.openUrl(QUrl.fromLocalFile(item.file_path))
 

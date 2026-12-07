@@ -93,7 +93,7 @@ user directory takes precedence.
 - [x] Crawler support in the link grabber (results are processed recursively, crawler packages
       are kept); vipergirls.to threads and imx.to images verified live (184 images, MD5 ok).
 - [ ] Port `ImxToGallery` (`imx.to/g/<id>`) and `VipergirlsTo` (`/secure/<hex>` links).
-- [ ] Option "subfolder per package" for the download directory.
+- [x] Subfolder per package (setting, default on).
 
 ## Other
 
