@@ -8,6 +8,7 @@ import urllib.parse
 from typing import Optional
 
 _ENTITY = re.compile(r"&(#\d+|#x[0-9a-fA-F]+|[a-zA-Z]+);")
+_UNICODE_ESCAPE = re.compile(r"\\u([0-9a-fA-F]{4})|\\x([0-9a-fA-F]{2})")
 
 
 class Encoding:
@@ -33,6 +34,13 @@ class Encoding:
             except Exception:  # pragma: no cover - defensive
                 pass
         return s
+
+    @staticmethod
+    def unicodeDecode(s: Optional[str]) -> Optional[str]:
+        """JD's unicodeDecode: ``\\uXXXX`` escapes (and ``\\xXX``, as found in JavaScript strings)."""
+        if s is None:
+            return None
+        return _UNICODE_ESCAPE.sub(lambda m: chr(int(m.group(1) or m.group(2), 16)), s)
 
     @staticmethod
     def htmlOnlyDecode(s: Optional[str]) -> Optional[str]:
