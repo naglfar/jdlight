@@ -28,6 +28,7 @@ class AddLinksDialog(QDialog):
         self.grabber = grabber
         self.controller = controller
         self.settings = settings
+        grabber.auto_check = settings.auto_linkcheck
         self.setWindowTitle("Add links")
         self.setModal(False)
         self.resize(820, 520)
@@ -68,9 +69,31 @@ class AddLinksDialog(QDialog):
         remove.triggered.connect(lambda: self.grabber.remove(self._selected()))
         self.view.addAction(remove)
         layout.addWidget(self.view, 1)
+        status_row = QHBoxLayout()
         self.status = QLabel()
         self.status.setStyleSheet("color: palette(placeholder-text);")
-        layout.addWidget(self.status)
+        status_row.addWidget(self.status, 1)
+        self.check_button = QPushButton("Check links")
+        self.check_button.setToolTip("Check all links that have not been checked yet")
+        self.check_button.clicked.connect(self.grabber.check_unchecked)
+        status_row.addWidget(self.check_button)
+        layout.addLayout(status_row)
+
+        # --- options --------------------------------------------------------
+        options = QHBoxLayout()
+        self.auto_check = QCheckBox("Check links automatically")
+        self.auto_check.setToolTip("Check new links online as soon as they are added to this list")
+        self.auto_check.setChecked(settings.auto_linkcheck)
+        self.auto_check.toggled.connect(self._set_auto_check)
+        options.addWidget(self.auto_check)
+        self.add_unchecked = QCheckBox("Add unchecked links")
+        self.add_unchecked.setToolTip("Also add links whose online check has not finished; "
+                                      "they are checked when their download starts")
+        self.add_unchecked.setChecked(settings.add_unchecked_links)
+        self.add_unchecked.toggled.connect(self._set_add_unchecked)
+        options.addWidget(self.add_unchecked)
+        options.addStretch(1)
+        layout.addLayout(options)
 
         # --- target and buttons ---------------------------------------------
         bottom = QHBoxLayout()
@@ -120,11 +143,28 @@ class AddLinksDialog(QDialog):
         if path:
             self.folder.setText(path)
 
+    # ---- options ---------------------------------------------------------
+    def _set_auto_check(self, on: bool) -> None:
+        self.settings.auto_linkcheck = self.grabber.auto_check = on
+        self.settings.save()
+        if on:
+            self.grabber.check_unchecked()
+        self.refresh()
+
+    def _set_add_unchecked(self, on: bool) -> None:
+        self.settings.add_unchecked_links = on
+        self.settings.save()
+        self.refresh()
+
+    def _addable(self) -> List[CrawledLink]:
+        return self.grabber.addable(include_unchecked=self.add_unchecked.isChecked())
+
     # ---- list ------------------------------------------------------------
     def refresh(self) -> None:
         self.model.refresh()
         links = list(self.grabber.links)
         pending = sum(1 for c in links if c.state == CheckState.PENDING)
+        unchecked = sum(1 for c in links if c.state == CheckState.UNCHECKED)
         parts = []
         if self.grabber.crawling:
             parts.append(f"Collecting links from {self.grabber.crawling} page{'s' if self.grabber.crawling > 1 else ''}…")
@@ -132,9 +172,11 @@ class AddLinksDialog(QDialog):
             parts.append(f"Checking {pending} link{'s' if pending > 1 else ''}…")
         if not parts and links:
             offline = sum(1 for c in links if c.state in (CheckState.OFFLINE, CheckState.UNSUPPORTED))
-            parts.append(f"{len(links)} links" + (f", {offline} offline or unsupported" if offline else ""))
+            parts.append(f"{len(links)} links" + (f", {offline} offline or unsupported" if offline else "")
+                         + (f", {unchecked} not checked" if unchecked else ""))
         self.status.setText("  ".join(parts))
-        count = len(self.grabber.addable())
+        self.check_button.setVisible(unchecked > 0)
+        count = len(self._addable())
         self.add_button.setText(f"Add {count} file{'s' if count != 1 else ''}" if count else "Add")
         self.add_button.setEnabled(count > 0)
 
@@ -148,7 +190,8 @@ class AddLinksDialog(QDialog):
         menu = QMenu(self)
         rename = menu.addAction("Rename", self._start_rename)
         rename.setShortcut(QKeySequence(Qt.Key_F2))
-        menu.addAction("Check again", lambda: self.grabber.recheck(items))
+        menu.addAction("Check" if all(c.state == CheckState.UNCHECKED for c in items) else "Check again",
+                       lambda: self.grabber.recheck(items))
         menu.addAction("Copy URL", lambda: QGuiApplication.clipboard().setText(
             "\n".join(c.link.getPluginPatternMatcher() for c in items)))
         menu.addSeparator()
@@ -179,7 +222,7 @@ class AddLinksDialog(QDialog):
 
     # ---- finish ----------------------------------------------------------
     def _add(self) -> None:
-        items = self.grabber.addable()
+        items = self._addable()
         if not items:
             return
         folder = os.path.expanduser(self.folder.text().strip())

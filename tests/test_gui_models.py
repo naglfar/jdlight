@@ -66,3 +66,24 @@ def test_selecting_a_package_selects_its_links(app, tmp_path):
     items = selected_objects(view, model)
     assert [c.link.getName() for c in items] == ["0.jpg", "1.jpg", "2.jpg", "3.jpg"]
     grabber.shutdown()
+
+
+def test_package_progress_counts_downloads_of_unknown_size(app, tmp_path):
+    """43 of 144 images finished, the others' sizes are not known yet -> not 100 %."""
+    from jdlite.core.controller import State
+    from jdlite.core.downloader import TransferProgress
+
+    ctrl = DownloadController(PluginRegistry(), Settings(download_dir=str(tmp_path)))
+    items = ctrl.add([DownloadLink(None, f"http://x/{i}.jpg") for i in range(144)], FilePackage("Post"),
+                     autostart=False)
+    for it in items[:43]:
+        it.state, it.progress = State.FINISHED, TransferProgress()
+        it.progress.total = it.progress.loaded = 400_000
+    model = DownloadTreeModel(ctrl)
+    model.refresh()
+    package = model.index(0, model.PROGRESS_COLUMN)
+    assert model.data(package) == 29  # 43 / 144
+    for it in items[43:]:
+        it.state = State.FINISHED
+    assert model.data(package) == 100
+    ctrl.shutdown()

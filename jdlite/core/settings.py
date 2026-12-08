@@ -39,6 +39,10 @@ class Settings:
     #: download each package into "<download dir>/<package name>/"
     subfolder_per_package: bool = True
     linkcheck_threads: int = 4
+    #: "Add links" dialog: check new links online right away
+    auto_linkcheck: bool = True
+    #: "Add links" dialog: also add links whose online check has not finished (or was not started)
+    add_unchecked_links: bool = False
     #: proxy URL, e.g. http://127.0.0.1:8080 (FlareSolverr/mitmproxy) or socks5h://host:port
     proxy: str = ""
     #: comma separated host patterns that use the proxy; empty = all hosts

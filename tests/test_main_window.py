@@ -181,6 +181,62 @@ def test_add_links_dialog(window, tmp_path):
     assert w.controller.target_dir(item) == str(tmp_path / "elsewhere" / "test-file")
 
 
+def test_add_links_dialog_without_link_check(window, tmp_path):
+    import time
+
+    from jdlite.core.controller import State
+    from jdlite.core.linkgrabber import CheckState
+    from jdlite.core.settings import Settings
+    from jdlite.plugins.hoster.directhttp import DirectHTTP
+
+    from .fakeserver import FILE_DATA, FILE_NAME, FakeServer
+
+    def wait(pred, timeout=20):
+        end = time.time() + timeout
+        while time.time() < end and not pred():
+            app.processEvents()
+            time.sleep(0.05)
+        return pred()
+
+    make, app = window
+    w = make()
+    w.settings.auto_linkcheck = False
+    w.grabber.registry.register(DirectHTTP)
+    with FakeServer() as srv:
+        dialog = w.open_add_links(f"{srv.base}/direct/{FILE_NAME}\n{srv.base}/direct/other.zip")
+        dialog.refresh()
+        assert [c.state for c in w.grabber.links] == [CheckState.UNCHECKED] * 2
+        assert dialog.check_button.isVisibleTo(dialog) and not dialog.add_button.isEnabled()
+        # adding unchecked links (setting is saved)
+        dialog.add_unchecked.setChecked(True)
+        assert dialog.add_button.text() == "Add 2 files"
+        assert Settings.load().add_unchecked_links and not Settings.load().auto_linkcheck
+        dialog.add_unchecked.setChecked(False)
+        # check on demand
+        dialog.check_button.click()
+        assert wait(lambda: all(c.state not in (CheckState.UNCHECKED, CheckState.PENDING) for c in w.grabber.links))
+        dialog.refresh()
+        assert dialog.add_button.text() == "Add 1 file" and not dialog.check_button.isVisibleTo(dialog)
+        # turning automatic checks on checks links that are still unchecked
+        w.grabber.add_text(f"{srv.base}/direct/third.bin")
+        assert w.grabber.links[-1].state == CheckState.UNCHECKED
+        dialog.auto_check.setChecked(True)
+        assert wait(lambda: w.grabber.links[-1].state not in (CheckState.UNCHECKED, CheckState.PENDING))
+        assert Settings.load().auto_linkcheck
+        # unchecked links become downloads and are checked when they start
+        dialog.auto_check.setChecked(False)
+        w.grabber.clear()
+        dialog.add_unchecked.setChecked(True)
+        w.grabber.add_text(f"{srv.base}/direct/{FILE_NAME}")
+        dialog.refresh()
+        dialog.folder.setText(str(tmp_path / "dl"))
+        dialog.start_now.setChecked(True)
+        dialog._add()
+        [item] = w.controller.items
+        assert wait(lambda: item.state == State.FINISHED), item.message
+        assert open(item.file_path, "rb").read() == FILE_DATA
+
+
 def test_opening_the_window_does_not_write_settings(window, tmp_path):
     from jdlite.core.settings import config_dir
 

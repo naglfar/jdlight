@@ -223,6 +223,24 @@ class DownloadTreeModel(PackageTreeModel):
         speed = sum(self.speed_of(it) for it in group.children)
         return loaded, total, unknown, speed
 
+    def group_progress(self, group: Group) -> int:
+        """Package progress in percent; downloads of unknown size count with the average known size."""
+        items: List[DownloadItem] = group.children
+        if items and all(it.state == State.FINISHED for it in items):
+            return 100
+        known = [self._loaded_total(it) for it in items]
+        sized = [(done, size) for done, size in known if size > 0]
+        if not sized:
+            return 0
+        loaded = sum(done for done, _ in sized)
+        total = sum(size for _, size in sized)
+        missing = len(items) - len(sized)
+        if missing:
+            avg = total / len(sized)
+            total += avg * missing
+            loaded += sum(min(done, avg) for done, size in known if size <= 0)
+        return min(99, int(loaded * 100 / total)) if total > 0 else 0
+
     def group_data(self, group: Group, col: int, role: int) -> Any:
         if role not in (Qt.DisplayRole, SORT_ROLE, Qt.ToolTipRole, Qt.ForegroundRole):
             return None
@@ -238,7 +256,7 @@ class DownloadTreeModel(PackageTreeModel):
             return None
         if role == Qt.ToolTipRole:
             return group.name
-        progress = 100 if finished == len(items) else (min(100, int(loaded * 100 / total)) if total > 0 else 0)
+        progress = self.group_progress(group)
         if col == 0:
             return f"{group.name}  ({len(items)})" if role == Qt.DisplayRole else group.name.lower()
         if col == 1:

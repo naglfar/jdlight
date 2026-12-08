@@ -38,6 +38,7 @@ def extract_urls(text: str) -> List[str]:
 
 
 class CheckState(enum.Enum):
+    UNCHECKED = "Not checked"
     PENDING = "Checking"
     ONLINE = "Online"
     OFFLINE = "Offline"
@@ -75,8 +76,10 @@ MAX_CRAWL_DEPTH = 5
 
 
 class LinkGrabber:
-    def __init__(self, registry: PluginRegistry, threads: int = 4):
+    def __init__(self, registry: PluginRegistry, threads: int = 4, auto_check: bool = True):
         self.registry = registry
+        #: check new links right away; otherwise they stay "Not checked" until check() is called
+        self.auto_check = auto_check
         self.links: List[CrawledLink] = []
         self.lock = threading.RLock()
         self._pool = concurrent.futures.ThreadPoolExecutor(max_workers=threads, thread_name_prefix="linkcheck")
@@ -126,10 +129,14 @@ class LinkGrabber:
             return None
         if plugin is not None and plugin.NAMES:
             link.host = plugin.NAMES[0]
-        crawled = CrawledLink(link, plugin, CheckState.PENDING if plugin else CheckState.UNSUPPORTED)
+        if plugin is None:
+            state = CheckState.UNSUPPORTED
+        else:
+            state = CheckState.PENDING if self.auto_check else CheckState.UNCHECKED
+        crawled = CrawledLink(link, plugin, state)
         with self.lock:
             self.links.append(crawled)
-        if plugin is not None:
+        if state == CheckState.PENDING:
             self._pool.submit(self._check, crawled)
         return crawled
 
@@ -197,6 +204,12 @@ class LinkGrabber:
             crawled.state, crawled.message = CheckState.UNKNOWN, f"Plugin error: {e}"
         self._changed()
 
+    def check_unchecked(self) -> None:
+        """Start the online check of all links that have not been checked yet."""
+        with self.lock:
+            items = [c for c in self.links if c.state == CheckState.UNCHECKED]
+        self.recheck(items)
+
     def recheck(self, items: List[CrawledLink]) -> None:
         for c in items:
             if c.plugin is not None:
@@ -225,11 +238,16 @@ class LinkGrabber:
                 c.link._setFilePackage(package)
         self._changed()
 
-    def addable(self) -> List[CrawledLink]:
-        """Links the "Add" button takes: ticked, checked by a plugin and not offline."""
+    def addable(self, include_unchecked: bool = False) -> List[CrawledLink]:
+        """Links the "Add" button takes: ticked, supported by a plugin and not offline.
+
+        Without ``include_unchecked`` only links whose online check has finished are taken.
+        """
+        states = {CheckState.ONLINE, CheckState.UNKNOWN}
+        if include_unchecked:
+            states |= {CheckState.UNCHECKED, CheckState.PENDING}
         with self.lock:
-            return [c for c in self.links if c.checked and c.plugin is not None
-                    and c.state in (CheckState.ONLINE, CheckState.UNKNOWN)]
+            return [c for c in self.links if c.checked and c.plugin is not None and c.state in states]
 
     def take(self, items: List[CrawledLink]) -> List[DownloadLink]:
         """Remove items from the grabber and return their DownloadLinks."""
