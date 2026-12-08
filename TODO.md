@@ -33,7 +33,9 @@ debrid service.
 
 - [x] Ported (anonymous download, tested against local servers): 1fichier, DDownload,
       Mediafire (+ folders), Gofile (+ folders), Pixeldrain, Nitroflare, Turbobit + HitFile
-      (TurbobitCore), Google Drive (+ public folders, documents as zip export).
+      (TurbobitCore), Google Drive (+ public folders, documents as zip export), vipr.im.
+- [x] XFS template: image hoster handling (image URL detection, 'next' form loop, thumbnail filter)
+      and JD's global request interval limit (`Browser.setRequestIntervalLimitGlobal`).
 - [ ] Live-test these with real links (so far only the offline detection was checked live).
 - [ ] Google Drive: account (cookie) login, API key mode, video stream downloads, export format
       selection for documents.
@@ -153,7 +155,8 @@ user directory takes precedence.
 ## Crawlers
 
 - [x] Crawler support in the link grabber (results are processed recursively, crawler packages
-      are kept); vipergirls.to threads and imx.to images verified live (184 images, MD5 ok).
+      are kept); vipergirls.to threads and imx.to images verified live (184 images, MD5 ok),
+      vipr.im images verified live (thread with 144 images, full-size downloads).
 - [ ] Port `ImxToGallery` (`imx.to/g/<id>`) and `VipergirlsTo` (`/secure/<hex>` links).
 - [x] Subfolder per package (setting, default on).
 

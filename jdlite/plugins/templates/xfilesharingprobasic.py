@@ -18,6 +18,7 @@ overridden flags). ``tools/convert_templates.py`` turns them into JSON, and
 
 from __future__ import annotations
 
+import re
 import time
 import urllib.parse
 from typing import Any, ClassVar, Dict, List, Optional, Sequence
@@ -556,8 +557,11 @@ class XFileSharingProBasic(PluginForHost):
 
     def getFallbackFilename(self, link: DownloadLink) -> str:
         name = self.getFilenameFromURL(link) or self.getFUIDFromURL(link) or link.getName()
-        if self.isVideohoster_enforce_video_filename() and not self.getFileNameExtensionFromString(name):
-            name += ".mp4"
+        if not self.getFileNameExtensionFromString(name):
+            if self.isVideohoster_enforce_video_filename():
+                name += ".mp4"
+            elif self.isImagehoster():
+                name += ".jpg"
         return name
 
     # ------------------------------------------------------------------
@@ -739,6 +743,8 @@ class XFileSharingProBasic(PluginForHost):
             if self.attemptStoredDownloadurlDownload(link, account):
                 return
         dllink = self.getDllink(link, account, self.br, self.getCorrectBR(self.br))
+        if not dllink and self.isImagehoster():
+            dllink = self.handleImageForms(link, account)
         if not dllink:
             self.checkErrors(self.br, self.getCorrectBR(self.br), link, account)
             download1 = self.findFormDownload1Free(self.br)
@@ -770,6 +776,27 @@ class XFileSharingProBasic(PluginForHost):
             self.checkErrors(self.br, self.getCorrectBR(self.br), link, account)
             self.checkErrorsLastResort(self.br)
         self.handleDownload(link, account, dllink)
+
+    def handleImageForms(self, link: DownloadLink, account) -> Optional[str]:
+        """Image hosts: submit the 'next' form (up to four times) until the image URL shows up."""
+        self.checkErrors(self.br, self.getCorrectBR(self.br), link, account)
+        form = self.findImageForm(self.br)
+        for attempt in range(4):
+            if form is None:
+                break
+            self.logger.info("imghost_next_form loop %d / 3", attempt + 1)
+            self.submitForm(self.br, form)
+            self.checkErrors(self.br, self.getCorrectBR(self.br), link, account)
+            dllink = self.getDllink(link, account, self.br, self.getCorrectBR(self.br))
+            # image hosts often show the file name only next to the image
+            name = self.regexImagehosterFilename(self.br)
+            if name:
+                link.setName(Encoding.htmlOnlyDecode(name))
+            if dllink:
+                self.logger.info("Found image directurl: %s", dllink)
+                return dllink
+            form = self.findImageForm(self.br)
+        return None
 
     def tryDownload(self, br: Browser, link: DownloadLink, account, request: Request) -> bool:
         """Send a request that may directly answer with the file (DOWNLOAD_ATTEMPT_FLAGS.CONNECT_OR_EXCEPTION)."""
@@ -937,7 +964,48 @@ class XFileSharingProBasic(PluginForHost):
                 break
         if not dllink:
             dllink = self.getDllinkVideohost(src)
+        if not dllink and self.isImagehoster():
+            dllink = self.getDllinkImagehost(src)
         return Encoding.htmlOnlyDecode(dllink) if dllink else None
+
+    def getImageDownloadurlRegexes(self) -> List[str]:
+        """Possible final image URLs; group 1 is the URL (relative URLs allowed)."""
+        host = r"(?:\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}|" + DLLINK_HOST_PATTERN + ")"
+        prefix = r"(?:https?://" + host + r"(?::(?:\d+)?)?)?"
+        name = r"[^<>\"'\[\]]+"
+        return [
+            "(" + prefix + r"/img/\d+/" + name + ")",
+            "(" + prefix + r"/img/[a-z0-9]+/" + name + ")",
+            "(" + prefix + r"/img/" + name + ")",
+            "(" + prefix + r"/i/\d+/" + name + ")",
+            "(" + prefix + r"/i/\d+/" + name + r"(?!_t\.[A-Za-z]{3,4}))",
+        ]
+
+    def getDllinkImagehost(self, src: str) -> Optional[str]:
+        """Most frequent image URL in ``src`` that is not a thumbnail."""
+        counts: Dict[str, int] = {}
+        for pattern in self.getImageDownloadurlRegexes():
+            for url in Regex(src, pattern).getColumn(0):
+                counts[url] = counts.get(url, 0) + 1
+        best: Optional[str] = None
+        for url, count in counts.items():
+            if re.match(r".+_t\.[A-Za-z]{3,4}$", url, re.S) or re.match(r".+/th/\d+.*$", url, re.S):
+                continue
+            if best is None or count > counts[best]:
+                best = url
+        if best is None and counts:
+            self.logger.info("All possible image directurls have been filtered (all thumbnails?)")
+        return best
+
+    def findImageForm(self, br: Browser) -> Optional[Form]:
+        """Form behind 'continue to image' on image hosts."""
+        form = br.getFormbyKey("next")
+        if form is not None and form.hasInputFieldByName("method_premium"):
+            form.remove("method_premium")
+        return form
+
+    def regexImagehosterFilename(self, br: Browser) -> Optional[str]:
+        return br.getRegex(r'class="pic"[^>]*alt="([^<>"]*?)"').getMatch(0)
 
     def getDllinkVideohost(self, src: str) -> Optional[str]:
         """Simplified: first progressive (non-HLS) file from a jwplayer-style 'sources' list."""

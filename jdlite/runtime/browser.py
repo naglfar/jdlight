@@ -167,7 +167,49 @@ class Request:
         return self.response.headers.get(name) if self.response is not None else None
 
 
+class _IntervalLimit:
+    """Global minimum delay between requests to one host (JD Browser.setRequestIntervalLimitGlobal)."""
+
+    def __init__(self, host: str, include_subdomains: bool, interval_ms: int):
+        self.host = host.lower()
+        self.include_subdomains = include_subdomains
+        self.interval = interval_ms / 1000.0
+        self.lock = threading.Lock()
+        self.last = 0.0
+
+    def matches(self, host: str) -> bool:
+        host = host.lower()
+        return host == self.host or (self.include_subdomains and host.endswith("." + self.host))
+
+    def wait(self) -> None:
+        with self.lock:
+            delay = self.last + self.interval - time.monotonic()
+            if delay > 0:
+                time.sleep(delay)
+            self.last = time.monotonic()
+
+
 class Browser:
+    _interval_limits: Dict[str, _IntervalLimit] = {}
+    _interval_limits_lock = threading.Lock()
+
+    @classmethod
+    def setRequestIntervalLimitGlobal(cls, host: str, include_subdomains: bool, interval_ms: int) -> None:
+        with cls._interval_limits_lock:
+            current = cls._interval_limits.get(host.lower())
+            if current is None or current.include_subdomains != include_subdomains or \
+                    current.interval != interval_ms / 1000.0:
+                cls._interval_limits[host.lower()] = _IntervalLimit(host, include_subdomains, interval_ms)
+
+    @classmethod
+    def _wait_interval_limit(cls, host: Optional[str]) -> None:
+        if not host or not cls._interval_limits:
+            return
+        with cls._interval_limits_lock:
+            limits = [lim for lim in cls._interval_limits.values() if lim.matches(host)]
+        for lim in limits:
+            lim.wait()
+
     def __init__(self, session: Optional[requests.Session] = None):
         self.session = session or requests.Session()
         self.session.headers.clear()
@@ -342,6 +384,7 @@ class Browser:
                 headers.put("User-Agent", clearance.user_agent)
                 for name, value in clearance.cookies.items():
                     self.session.cookies.set(name, value, domain="." + clearance.host, path="/")
+        self._wait_interval_limit(host)
         log.debug("%s %s%s", request.method, request.url, " (proxy)" if proxies.get("https") else "")
         return self.session.request(
             request.method,
