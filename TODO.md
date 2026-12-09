@@ -33,7 +33,10 @@ debrid service.
 
 - [x] Ported (anonymous download, tested against local servers): 1fichier, DDownload,
       Mediafire (+ folders), Gofile (+ folders), Pixeldrain, Nitroflare, Turbobit + HitFile
-      (TurbobitCore), Google Drive (+ public folders, documents as zip export), vipr.im.
+      (TurbobitCore), Google Drive (+ public folders, documents as zip export), vipr.im,
+      Dailyuploads, Freedl (frdl.*), Usersdrive.
+- [x] Live-checked 2026-12-09: Dailyuploads full download (no captcha); Freedl and DDownload stop at
+      hCaptcha, Usersdrive at Turnstile (types and site keys detected, solving needs the GUI).
 - [x] XFS template: image hoster handling (image URL detection, 'next' form loop, thumbnail filter)
       and JD's global request interval limit (`Browser.setRequestIntervalLimitGlobal`).
 - [ ] Live-test these with real links (so far only the offline detection was checked live).

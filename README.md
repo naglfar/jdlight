@@ -64,7 +64,8 @@ jdlite/
                line by line like the original.
   plugins/
     hoster/        individual plugins (DirectHTTP, MEGA, Rapidgator, 1fichier, Nitroflare, Turbobit,
-                   HitFile, Google Drive, Katfile, DDownload, Mediafire, Gofile, Pixeldrain,
+                   HitFile, Google Drive, Katfile, DDownload, Dailyuploads, Freedl, Usersdrive,
+                   Mediafire, Gofile, Pixeldrain,
                    rapidshare.io, imx.to, vipr.im, pixhost)
     decrypter/     crawler plugins (Google Drive, Gofile and Mediafire folders, vipergirls.to threads,
                    pixhost galleries)
