@@ -190,6 +190,21 @@ class Plugin:
             raise PluginException(LinkStatus.ERROR_CAPTCHA)
         return result
 
+    def solveImageSelectCaptcha(self, example: Optional[bytes], choices: List[bytes], explain: str,
+                                columns: int = 4) -> List[int]:
+        """Ask the user to pick images out of ``choices``; returns the picked indices."""
+        challenge = CaptchaChallenge(CaptchaType.IMAGE_SELECT, self.getHost(), page_url=self.br.getURL(),
+                                     explain=explain, example=example, choices=list(choices), columns=columns)
+        result = self._solve(challenge)
+        if result is None:
+            raise PluginException(LinkStatus.ERROR_CAPTCHA)
+        picked = []
+        for part in result.split(","):
+            part = part.strip()
+            if part.isdigit() and int(part) < len(choices):
+                picked.append(int(part))
+        return picked
+
     def solveWebCaptcha(self, type_: CaptchaType, site_key: str, page_url: Optional[str] = None,
                         timeout_s: Optional[int] = None) -> str:
         """Common helper for reCaptchaV2 / hCaptcha / Turnstile (CaptchaHelper*.getToken)."""

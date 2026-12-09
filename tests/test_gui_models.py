@@ -87,3 +87,16 @@ def test_package_progress_counts_downloads_of_unknown_size(app, tmp_path):
         it.state = State.FINISHED
     assert model.data(package) == 100
     ctrl.shutdown()
+
+
+def test_image_select_captcha_dialog(app):
+    from jdlite.gui.captcha import ImageSelectCaptchaDialog
+    from jdlite.runtime.captcha import CaptchaChallenge, CaptchaType
+
+    challenge = CaptchaChallenge(CaptchaType.IMAGE_SELECT, "example.com", explain="Pick", example=b"",
+                                 choices=[b"", b"", b"", b"", b""], columns=4)
+    dialog = ImageSelectCaptchaDialog(challenge)
+    assert len(dialog.buttons) == 5 and dialog.value() == ""
+    dialog.buttons[0].click()
+    dialog.buttons[3].click()
+    assert dialog.value() == "0,3"

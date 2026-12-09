@@ -12,7 +12,7 @@ import enum
 import itertools
 import threading
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import List, Optional
 
 _ids = itertools.count(1)
 
@@ -24,6 +24,8 @@ class CaptchaType(enum.Enum):
     HCAPTCHA = "hcaptcha"
     TURNSTILE = "turnstile"
     TEXT_INPUT = "text"  # e.g. download password
+    #: pick the matching images out of ``choices``; response: comma separated indices ("" = none)
+    IMAGE_SELECT = "image_select"
 
 
 @dataclass
@@ -35,6 +37,10 @@ class CaptchaChallenge:
     image: Optional[bytes] = None
     image_mime: str = "image/jpeg"
     explain: str = ""
+    #: IMAGE_SELECT: example image (may be None), images to pick from, images per row
+    example: Optional[bytes] = None
+    choices: List[bytes] = field(default_factory=list)
+    columns: int = 4
     timeout_s: int = 300
     id: int = field(default_factory=lambda: next(_ids))
     _done: threading.Event = field(default_factory=threading.Event, repr=False)

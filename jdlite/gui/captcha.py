@@ -1,6 +1,7 @@
 """Captcha solving in the GUI.
 
-Web captchas (reCaptcha v2, hCaptcha, Turnstile) are shown in a
+Image selection captchas (pick the matching images) get a grid of toggle
+buttons. Web captchas (reCaptcha v2, hCaptcha, Turnstile) are shown in a
 QWebEngineView. The widget page is loaded with ``setHtml(html, baseUrl)``
 where baseUrl is the hoster page, so the widget sees the hoster's origin
 and accepts its site key - the same idea as JD's browser solver.
@@ -11,11 +12,12 @@ from __future__ import annotations
 import html
 import logging
 from collections import deque
-from typing import Deque, Optional
+from typing import Deque, List, Optional
 
-from PySide6.QtCore import QObject, QTimer, QUrl, Signal, Slot
-from PySide6.QtGui import QPixmap
-from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QLabel, QLineEdit, QVBoxLayout, QWidget)
+from PySide6.QtCore import QObject, QSize, Qt, QTimer, QUrl, Signal, Slot
+from PySide6.QtGui import QIcon, QPixmap
+from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QGridLayout, QLabel, QLineEdit, QToolButton, QVBoxLayout,
+                               QWidget)
 
 from ..runtime.captcha import CaptchaChallenge, CaptchaSolver, CaptchaType
 
@@ -106,6 +108,63 @@ class ImageCaptchaDialog(QDialog):
         return self.edit.text().strip()
 
 
+def _pixmap(data: Optional[bytes]) -> QPixmap:
+    pix = QPixmap()
+    if data:
+        pix.loadFromData(data)
+    return pix
+
+
+class ImageSelectCaptchaDialog(QDialog):
+    """Pick the matching images out of a grid (e.g. FileJoker's "pick shapes similar to the above")."""
+
+    TILE = 96
+
+    def __init__(self, challenge: CaptchaChallenge, parent: Optional[QWidget] = None):
+        super().__init__(parent)
+        self.setWindowTitle(f"Captcha – {challenge.host}")
+        layout = QVBoxLayout(self)
+        if challenge.example:
+            example = QLabel()
+            example.setPixmap(self._scaled(_pixmap(challenge.example)))
+            example.setAlignment(Qt.AlignCenter)
+            layout.addWidget(example)
+        hint = QLabel(challenge.explain or "Select all matching images")
+        hint.setAlignment(Qt.AlignCenter)
+        layout.addWidget(hint)
+        grid = QGridLayout()
+        self.buttons: List[QToolButton] = []
+        columns = max(1, challenge.columns)
+        for i, data in enumerate(challenge.choices):
+            button = QToolButton()
+            button.setCheckable(True)
+            button.setIcon(QIcon(self._scaled(_pixmap(data))))
+            button.setIconSize(QSize(self.TILE, self.TILE))
+            button.setFixedSize(self.TILE + 14, self.TILE + 14)
+            button.setToolTip(f"Image {i + 1}")
+            button.setStyleSheet("QToolButton { border: 4px solid transparent; border-radius: 6px; padding: 1px;"
+                                 " background: transparent; }"
+                                 "QToolButton:hover { border-color: palette(mid); }"
+                                 "QToolButton:checked { border-color: palette(highlight); }")
+            grid.addWidget(button, i // columns, i % columns)
+            self.buttons.append(button)
+        layout.addLayout(grid)
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def _scaled(self, pix: QPixmap) -> QPixmap:
+        """Scale to the tile size (small captcha images are enlarged so shapes are easy to see)."""
+        if pix.isNull():
+            return pix
+        return pix.scaled(self.TILE, self.TILE, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+
+    def value(self) -> str:
+        """Comma separated indices of the selected images."""
+        return ",".join(str(i) for i, b in enumerate(self.buttons) if b.isChecked())
+
+
 class QtCaptchaSolver(QObject, CaptchaSolver):
     """Receives challenges from worker threads and shows them one after another."""
 
@@ -141,6 +200,10 @@ class QtCaptchaSolver(QObject, CaptchaSolver):
                 dlg = WebCaptchaDialog(challenge, self.parent_widget)
                 ok = dlg.exec() == QDialog.Accepted
                 challenge.solve(dlg.token if ok else None)
+            elif challenge.type == CaptchaType.IMAGE_SELECT:
+                dlg = ImageSelectCaptchaDialog(challenge, self.parent_widget)
+                ok = dlg.exec() == QDialog.Accepted
+                challenge.solve(dlg.value() if ok else None)
             else:
                 dlg = ImageCaptchaDialog(challenge, self.parent_widget)
                 ok = dlg.exec() == QDialog.Accepted
