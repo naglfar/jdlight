@@ -37,6 +37,12 @@ debrid service.
       Dailyuploads, Freedl (frdl.*), Usersdrive.
 - [x] Live-checked 2026-12-09: Dailyuploads full download (no captcha); Freedl and DDownload stop at
       hCaptcha, Usersdrive at Turnstile (types and site keys detected, solving needs the GUI).
+- [x] FileJoker on the ported XFileSharingProBasicSpecialFilejoker template (website mode; JD has no
+      filejoker plugin any more). Link check works.
+- [x] FileJoker free download with its own image captcha ("xcaptcha"): new IMAGE_SELECT captcha type
+      with a pick-the-matching-images dialog; full flow tested against a local server.
+- [x] FileJoker: real free download with a human-solved xcaptcha and the 120 s wait confirmed (2026-12-09).
+- [ ] FileJoker shows truncated file names ("…") on the file page; the real name only comes with the download.
 - [x] XFS template: image hoster handling (image URL detection, 'next' form loop, thumbnail filter)
       and JD's global request interval limit (`Browser.setRequestIntervalLimitGlobal`).
 - [ ] Live-test these with real links (so far only the offline detection was checked live).

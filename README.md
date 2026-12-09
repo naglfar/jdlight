@@ -64,12 +64,13 @@ jdlite/
                line by line like the original.
   plugins/
     hoster/        individual plugins (DirectHTTP, MEGA, Rapidgator, 1fichier, Nitroflare, Turbobit,
-                   HitFile, Google Drive, Katfile, DDownload, Dailyuploads, Freedl, Usersdrive,
+                   HitFile, Google Drive, Katfile, DDownload, Dailyuploads, Freedl, Usersdrive, FileJoker,
                    Mediafire, Gofile, Pixeldrain,
                    rapidshare.io, imx.to, vipr.im, pixhost)
     decrypter/     crawler plugins (Google Drive, Gofile and Mediafire folders, vipergirls.to threads,
                    pixhost galleries)
-    templates/     ported JD base classes (XFileSharingProBasic, YetiShareCore, TurbobitCore)
+    templates/     ported JD base classes (XFileSharingProBasic, YetiShareCore, TurbobitCore,
+                   XFileSharingProBasicSpecialFilejoker)
     data/          hoster data generated from the JD sources (xfs_hosts.json, yetishare_hosts.json)
     registry.py    URL -> plugin
   core/        download engine (resume, chunks, speed limit), queue,

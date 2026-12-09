@@ -228,6 +228,10 @@ class XFileSharingProBasic(PluginForHost):
             host = f"{host}:{parts.port}"
         return urllib.parse.urlunsplit((protocol, host, parts.path, parts.query, ""))
 
+    def buildNormalURLPath(self, link: Optional[DownloadLink], fuid: str) -> str:
+        """JD: buildURLPath(link, fuid, URL_TYPE.NORMAL)."""
+        return "/" + fuid
+
     def getMainPage(self, br: Optional[Browser] = None) -> str:
         br = br or self.br
         url = br.getURL()
@@ -320,7 +324,7 @@ class XFileSharingProBasic(PluginForHost):
         if fuid is None:
             raise PluginException(LinkStatus.ERROR_PLUGIN_DEFECT, "Unable to find file id")
         if urltype not in (URLType.NORMAL, URLType.SHORT, None):
-            url = self.getMainPage(self.br) + "/" + fuid
+            url = self.getMainPage(self.br) + self.buildNormalURLPath(link, fuid)
             if url != content_url:
                 req2 = self.br.createGetRequest(url)
                 if self.probeDirectDownload(link, account, self.br, req2, True):
