@@ -237,6 +237,17 @@ def test_add_links_dialog_without_link_check(window, tmp_path):
         assert open(item.file_path, "rb").read() == FILE_DATA
 
 
+def test_add_links_action_puts_the_clipboard_into_the_input(window):
+    make, app = window
+    w = make()
+    app.clipboard().setText("see https://example.invalid/a.zip")
+    w.act_add.trigger()  # menu / toolbar / Ctrl+L
+    assert w.add_dialog is not None and w.add_dialog.isVisible()
+    assert w.add_dialog.input.toPlainText() == "see https://example.invalid/a.zip"
+    assert w.grabber.links == []  # parsed only on "Find links"
+    w.add_dialog.reject()
+
+
 def test_opening_the_window_does_not_write_settings(window, tmp_path):
     from jdlite.core.settings import config_dir
 

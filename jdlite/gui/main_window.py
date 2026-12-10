@@ -107,7 +107,8 @@ class MainWindow(QMainWindow):
             self.addAction(a)
             return a
 
-        self.act_add = action("&Add links…", self.open_add_links, "Ctrl+L", "add")
+        # lambda: triggered(checked) would otherwise arrive as ``text=False`` and skip the clipboard
+        self.act_add = action("&Add links…", lambda: self.open_add_links(), "Ctrl+L", "add")
         self.act_paste = action("&Paste links", self._paste, QKeySequence.Paste)
         self.act_quit = action("&Quit", self.close, QKeySequence.Quit)
         self.act_start = action("&Start", self._start, None, "start")
