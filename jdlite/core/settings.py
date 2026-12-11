@@ -38,6 +38,8 @@ class Settings:
     show_toolbar: bool = True
     #: download each package into "<download dir>/<package name>/"
     subfolder_per_package: bool = True
+    #: target file exists: "skip" (if it has the same size, else rename), "rename" or "overwrite"
+    if_file_exists: str = "skip"
     linkcheck_threads: int = 4
     #: "Add links" dialog: check new links online right away
     auto_linkcheck: bool = True

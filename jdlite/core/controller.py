@@ -18,7 +18,7 @@ from ..runtime.captcha import CaptchaSolver, NoCaptchaSolver
 from ..runtime.errors import AbortedException, LinkStatus, PluginException
 from ..runtime.link import DownloadLink, FilePackage
 from ..runtime.plugin import DownloadInterface, PluginEnvironment
-from .downloader import HttpDownloader, SpeedLimiter, TransferProgress, sanitize_filename
+from .downloader import IF_EXISTS_SKIP, HttpDownloader, SpeedLimiter, TransferProgress, same_size, sanitize_filename
 from .settings import Settings
 
 log = logging.getLogger(__name__)
@@ -90,6 +90,23 @@ class DownloadItem:
                 "message": self.message, "file_path": self.file_path}
 
 
+#: message of downloads that were skipped because the file was already on disk
+SKIPPED_EXISTS = "File already exists"
+
+
+def link_dupe_id(plugin_cls, link: DownloadLink) -> str:
+    """ID that is the same for all URLs of one file (JD: LinkID / dupe ID)."""
+    if plugin_cls is not None:
+        try:
+            plugin = plugin_cls(PluginEnvironment())
+            get = getattr(plugin, "getLinkID", None)
+            if get is not None:
+                return get(link) or link.getLinkID()
+        except Exception:  # noqa: BLE001 - fall back to the URL
+            log.debug("getLinkID failed for %s", link, exc_info=True)
+    return link.getLinkID()
+
+
 class DownloadController:
     MAX_ATTEMPTS = 5
 
@@ -108,6 +125,8 @@ class DownloadController:
         self._wake = threading.Event()
         self._stop = threading.Event()
         self._threads: Dict[int, threading.Thread] = {}
+        #: cached dupe IDs of the items (see link_dupe_id)
+        self._dupe_ids: Dict[int, str] = {}
         self._scheduler = threading.Thread(target=self._schedule_loop, name="scheduler", daemon=True)
         self._scheduler.start()
 
@@ -145,10 +164,37 @@ class DownloadController:
         with self.lock:
             ids = {it.id for it in items}
             self.items = [it for it in self.items if it.id not in ids]
+            for i in ids:
+                self._dupe_ids.pop(i, None)
             used = {it.package.id for it in self.items}
             self.packages = {k: v for k, v in self.packages.items() if k in used}
         self.save()
         self._changed()
+
+    def find_duplicate(self, link: DownloadLink, plugin_cls=None) -> Optional[DownloadItem]:
+        """Item of the download list for the same file as ``link`` (other URL forms included)."""
+        if plugin_cls is None:
+            plugin_cls = self.registry.find(link.getPluginPatternMatcher())
+        key = link_dupe_id(plugin_cls, link)
+        with self.lock:
+            items = list(self.items)
+        for it in items:
+            if it.link is link:
+                continue
+            known = self._dupe_ids.get(it.id)
+            if known is None:
+                known = self._dupe_ids[it.id] = link_dupe_id(
+                    self.registry.find(it.link.getPluginPatternMatcher()), it.link)
+            if known == key:
+                return it
+        return None
+
+    def duplicate_message(self, link: DownloadLink, plugin_cls=None) -> Optional[str]:
+        """Text for the link grabber if ``link`` is in the download list already, else None."""
+        it = self.find_duplicate(link, plugin_cls)
+        if it is None:
+            return None
+        return "Already downloaded" if it.state == State.FINISHED else "Already in downloads"
 
     def remove_finished(self) -> None:
         self.remove([it for it in self.items if it.state == State.FINISHED])
@@ -277,21 +323,34 @@ class DownloadController:
                 self._changed()
                 self.captcha_solver.submit(challenge)
 
+        skipped = False
+
         def handle_download(dl: DownloadInterface) -> None:
+            nonlocal skipped
             it.state, it.message = State.DOWNLOADING, ""
             self._changed()
             target = self.target_dir(it)
-            downloader = HttpDownloader(dl, target, it.progress, abort, self.limiter, self.settings.chunks)
+            downloader = HttpDownloader(dl, target, it.progress, abort, self.limiter, self.settings.chunks,
+                                        if_exists=self.settings.if_file_exists)
             it.file_path = dl.final_path = downloader.run()
+            skipped = downloader.skipped
 
         env = PluginEnvironment(captcha_solver=_SolverProxy(), abort=abort, on_wait=on_wait,
                                 download_handler=handle_download, is_download=True)
         try:
-            plugin = plugin_cls(env)
-            plugin.run_download(it.link)
+            existing = self._existing_file(it)
+            if existing:
+                # name and size are known from the link check: no need to wait for the hoster
+                log.info("Skipping %s: %s exists already", it.link.getName(), existing)
+                it.file_path, skipped = existing, True
+            else:
+                plugin = plugin_cls(env)
+                plugin.run_download(it.link)
             if it.file_path is None:
                 raise PluginException(LinkStatus.ERROR_PLUGIN_DEFECT, "Plugin did not start a download")
-            it.state, it.message = State.FINISHED, ""
+            if skipped:
+                it.progress = None  # shows the full size, nothing was transferred
+            it.state, it.message = State.FINISHED, SKIPPED_EXISTS if skipped else ""
             log.info("Finished %s -> %s", it.link.getName(), it.file_path)
         except AbortedException:
             if it.state not in (State.FINISHED,):
@@ -312,9 +371,21 @@ class DownloadController:
         finally:
             it.wait_remaining_ms = 0
             self._threads.pop(it.id, None)
+            self._dupe_ids.pop(it.id, None)  # the link check may have changed the ID
             self.save()
             self._changed()
             self._wake.set()
+
+    def _existing_file(self, it: DownloadItem) -> Optional[str]:
+        """Target file of a download that is complete on disk already (only with "skip" and a known name/size)."""
+        if self.settings.if_file_exists != IF_EXISTS_SKIP:
+            return None
+        name = it.link.forced_name or it.link.getFinalFileName()
+        size = it.link.getVerifiedFileSize()
+        if not name or size <= 0:
+            return None
+        path = os.path.join(self.target_dir(it), sanitize_filename(name))
+        return path if same_size(path, size) else None
 
     # ---- renaming --------------------------------------------------------
     def rename_item(self, it: DownloadItem, new_name: str) -> None:

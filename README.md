@@ -9,7 +9,9 @@ and run on a re-implemented JD plugin API.
 One download list with filters (all, active, waiting, finished, failed) and a search
 field. Links are added through the *Add links* dialog (Ctrl+L, or Ctrl+V anywhere in the
 main window): it collects and checks links, crawls pages, groups them into packages that
-can be renamed (F2) or unticked, and adds them to the list.
+can be renamed (F2) or unticked, and adds them to the list. Links that are in the
+download list already are marked and unticked. If a target file exists, the download is
+skipped (same size), saved under a new name or overwrites it (setting).
 
 ![Add links](docs/add-links.png)
 

@@ -44,7 +44,8 @@ def run_gui() -> int:
     solver = QtCaptchaSolver()
     controller = DownloadController(registry, settings, solver, state_file=str(data_dir() / "downloads.json"))
     controller.load()
-    grabber = LinkGrabber(registry, settings.linkcheck_threads, auto_check=settings.auto_linkcheck)
+    grabber = LinkGrabber(registry, settings.linkcheck_threads, auto_check=settings.auto_linkcheck,
+                          duplicate_check=controller.duplicate_message)
     window = MainWindow(controller, grabber, settings, solver, len(registry))
     window.show()
     return app.exec()

@@ -5,10 +5,17 @@ from __future__ import annotations
 import os
 import re
 
-from PySide6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout,
-                               QLineEdit, QMessageBox, QPushButton, QSpinBox)
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QGroupBox,
+                               QHBoxLayout, QLineEdit, QMessageBox, QPushButton, QSpinBox)
 
+from ..core.downloader import IF_EXISTS_OVERWRITE, IF_EXISTS_RENAME, IF_EXISTS_SKIP
 from ..core.settings import Settings
+
+IF_EXISTS_LABELS = (
+    (IF_EXISTS_SKIP, "Skip the download (if the file has the same size, else rename)"),
+    (IF_EXISTS_RENAME, "Save under a new name, e.g. \"name (1).ext\""),
+    (IF_EXISTS_OVERWRITE, "Overwrite the existing file"),
+)
 
 
 class SettingsDialog(QDialog):
@@ -37,6 +44,11 @@ class SettingsDialog(QDialog):
         self.subfolder = QCheckBox("Create a subfolder per package")
         self.subfolder.setChecked(settings.subfolder_per_package)
         form.addRow(self.subfolder)
+        self.if_exists = QComboBox()
+        for value, label in IF_EXISTS_LABELS:
+            self.if_exists.addItem(label, value)
+        self.if_exists.setCurrentIndex(max(0, self.if_exists.findData(settings.if_file_exists)))
+        form.addRow("If the file exists", self.if_exists)
         self.clipboard = QCheckBox("Monitor clipboard")
         self.clipboard.setChecked(settings.clipboard_monitor)
         form.addRow(self.clipboard)
@@ -137,6 +149,7 @@ class SettingsDialog(QDialog):
         s.autostart = self.autostart.isChecked()
         s.clipboard_monitor = self.clipboard.isChecked()
         s.subfolder_per_package = self.subfolder.isChecked()
+        s.if_file_exists = self.if_exists.currentData()
         s.proxy = self.proxy_edit.text().strip()
         s.proxy_hosts = self.proxy_hosts_edit.text().strip()
         s.proxy_ca_file = self.ca_edit.text().strip()

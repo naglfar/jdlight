@@ -172,8 +172,10 @@ class AddLinksDialog(QDialog):
             parts.append(f"Checking {pending} link{'s' if pending > 1 else ''}…")
         if not parts and links:
             offline = sum(1 for c in links if c.state in (CheckState.OFFLINE, CheckState.UNSUPPORTED))
+            dupes = sum(1 for c in links if c.duplicate)
             parts.append(f"{len(links)} links" + (f", {offline} offline or unsupported" if offline else "")
-                         + (f", {unchecked} not checked" if unchecked else ""))
+                         + (f", {unchecked} not checked" if unchecked else "")
+                         + (f", {dupes} already in downloads (not ticked)" if dupes else ""))
         self.status.setText("  ".join(parts))
         self.check_button.setVisible(unchecked > 0)
         count = len(self._addable())

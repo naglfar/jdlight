@@ -2,7 +2,8 @@
 
 Features: resume via ``.part`` + ``.part.json`` (chunk map), multiple
 connections (HTTP range chunks), global speed limit, abort without losing
-progress.
+progress, a policy for existing files (skip, rename, overwrite) and
+reservations so that two downloads never write the same ``.part`` file.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ import re
 import threading
 import time
 from dataclasses import asdict, dataclass
-from typing import Callable, List, Optional
+from typing import Callable, Dict, List, Optional
 
 from ..runtime.browser import Browser, URLConnection
 from ..runtime.errors import AbortedException, LinkStatus, PluginException
@@ -32,6 +33,73 @@ _WINDOWS_INVALID = re.compile(r'[\\:*?"<>|]')
 _WINDOWS_RESERVED = re.compile(r"(?i)^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$")
 #: room for the ".part.json" suffix within the usual 255 byte limit of file names
 _MAX_NAME_BYTES = 240
+
+#: what to do if the target file exists already (setting ``if_file_exists``)
+IF_EXISTS_SKIP = "skip"  # skip if the existing file has the expected size, else rename
+IF_EXISTS_RENAME = "rename"  # save as "name (1).ext"
+IF_EXISTS_OVERWRITE = "overwrite"
+IF_EXISTS_CHOICES = (IF_EXISTS_SKIP, IF_EXISTS_RENAME, IF_EXISTS_OVERWRITE)
+
+
+def same_size(path: str, size: int) -> bool:
+    """True if ``path`` is a file of ``size`` bytes (``size`` unknown -> False)."""
+    try:
+        return size > 0 and os.path.isfile(path) and os.path.getsize(path) == size
+    except OSError:
+        return False
+
+
+def _numbered(path: str, i: int) -> str:
+    base, ext = os.path.splitext(path)
+    return f"{base} ({i}){ext}"
+
+
+def _part_owner(final_path: str) -> Optional[str]:
+    """Owner (link URL) recorded in the resume data of ``final_path``'s ``.part`` file."""
+    try:
+        with open(final_path + ".part.json", encoding="utf-8") as fh:
+            return json.load(fh).get("owner") or None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+class PathReservations:
+    """Target paths of running downloads.
+
+    A download reserves its target path before it opens the ``.part`` file.
+    A path that another running download holds, or whose resume data belongs
+    to another link, is not used: the download gets "name (1).ext" instead.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._held: Dict[str, object] = {}
+
+    def reserve(self, path: str, token: object, owner: str = "") -> str:
+        with self._lock:
+            candidate, i = path, 1
+            while self._held.get(candidate, token) is not token or self._foreign(candidate, owner):
+                candidate, i = _numbered(path, i), i + 1
+            self._held[candidate] = token
+            return candidate
+
+    def release(self, path: str, token: object) -> None:
+        with self._lock:
+            if self._held.get(path) is token:
+                del self._held[path]
+
+    def held(self, path: str) -> bool:
+        with self._lock:
+            return path in self._held
+
+    @staticmethod
+    def _foreign(path: str, owner: str) -> bool:
+        recorded = _part_owner(path)
+        return bool(owner and recorded and recorded != owner)
+
+
+#: shared by all downloads of the process
+RESERVATIONS = PathReservations()
 
 
 def sanitize_filename(name: str, windows: Optional[bool] = None) -> str:
@@ -129,7 +197,8 @@ class TransferProgress:
 class HttpDownloader:
     def __init__(self, dl: DownloadInterface, target_dir: str, progress: TransferProgress,
                  abort: threading.Event, limiter: Optional[SpeedLimiter] = None, default_chunks: int = 1,
-                 on_filename: Optional[Callable[[str], None]] = None):
+                 on_filename: Optional[Callable[[str], None]] = None, if_exists: str = IF_EXISTS_RENAME,
+                 reservations: Optional[PathReservations] = None):
         self.dl = dl
         self.target_dir = target_dir
         self.progress = progress
@@ -140,6 +209,12 @@ class HttpDownloader:
         self._lock = threading.Lock()
         self._errors: List[BaseException] = []
         self.final_path: Optional[str] = None
+        self.if_exists = if_exists
+        self.reservations = reservations or RESERVATIONS
+        #: owner recorded in the resume data: a ``.part`` file of another link is never resumed
+        self.owner = dl.link.getPluginPatternMatcher() or ""
+        #: True if the download was skipped because the file exists already
+        self.skipped = False
 
     # ------------------------------------------------------------------
     def run(self) -> str:
@@ -155,9 +230,23 @@ class HttpDownloader:
             self.on_filename(name)
         os.makedirs(self.target_dir, exist_ok=True)
         final_path = os.path.join(self.target_dir, name)
+        total = con.getCompleteContentLength()
+        if self.if_exists == IF_EXISTS_SKIP and same_size(final_path, total):
+            log.info("Skipping %s: the file exists already", final_path)
+            con.disconnect()
+            self.skipped = True
+            self.final_path = final_path
+            return final_path
+        token = object()
+        final_path = self.reservations.reserve(final_path, token, self.owner)
+        try:
+            return self._transfer(con, link, final_path, total)
+        finally:
+            self.reservations.release(final_path, token)
+
+    def _transfer(self, con: URLConnection, link, final_path: str, total: int) -> str:
         part_path = final_path + ".part"
         meta_path = part_path + ".json"
-        total = con.getCompleteContentLength()
         if total > 0 and link.getVerifiedFileSize() < 0 and not con.isContentDecoded():
             link.setVerifiedFileSize(total)
         url = con.getURL()
@@ -212,7 +301,8 @@ class HttpDownloader:
         if total > 0 and loaded != total:
             raise PluginException(LinkStatus.ERROR_DOWNLOAD_INCOMPLETE, f"Incomplete: {loaded}/{total}", 10_000)
         self._verify_hash(link, part_path)
-        final_path = _unique_path(final_path)
+        if self.if_exists != IF_EXISTS_OVERWRITE:
+            final_path = _unique_path(final_path)
         os.replace(part_path, final_path)
         if os.path.exists(meta_path):
             os.remove(meta_path)
@@ -270,6 +360,9 @@ class HttpDownloader:
                 meta = json.load(fh)
             if meta.get("total") != total:
                 return None
+            if meta.get("owner") and self.owner and meta["owner"] != self.owner:
+                log.info("Not resuming %s: it belongs to %s", part_path, meta["owner"])
+                return None
             chunks = [Chunk(**c) for c in meta["chunks"]]
             log.info("Resuming %s at %d bytes", part_path, sum(c.done for c in chunks))
             return chunks
@@ -279,7 +372,7 @@ class HttpDownloader:
     def _write_meta(self, meta_path: str, chunks: List[Chunk], total: int) -> None:
         tmp = meta_path + ".tmp"
         with self._lock:
-            data = {"total": total, "chunks": [asdict(c) for c in chunks]}
+            data = {"total": total, "owner": self.owner, "chunks": [asdict(c) for c in chunks]}
         with open(tmp, "w", encoding="utf-8") as fh:
             json.dump(data, fh)
         os.replace(tmp, meta_path)
@@ -333,8 +426,7 @@ class HttpDownloader:
 def _unique_path(path: str) -> str:
     if not os.path.exists(path):
         return path
-    base, ext = os.path.splitext(path)
     i = 1
-    while os.path.exists(f"{base} ({i}){ext}"):
+    while os.path.exists(_numbered(path, i)):
         i += 1
-    return f"{base} ({i}){ext}"
+    return _numbered(path, i)

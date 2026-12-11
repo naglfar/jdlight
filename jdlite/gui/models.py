@@ -392,7 +392,9 @@ class LinkGrabberTreeModel(PackageTreeModel):
         if col == 2:
             return _size_text(total, any(s < 0 for s in sizes)) if role == Qt.DisplayRole else total
         if col == 3:
-            return ", ".join(f"{n} {state.value.lower()}" for state, n in counts.items() if n)
+            dupes = sum(1 for c in items if c.duplicate)
+            text = ", ".join(f"{n} {state.value.lower()}" for state, n in counts.items() if n)
+            return text + (f", {dupes} already in downloads" if dupes else "")
         return None
 
     @staticmethod
@@ -401,6 +403,8 @@ class LinkGrabberTreeModel(PackageTreeModel):
 
     def item_data(self, c: CrawledLink, col: int, role: int) -> Any:
         if role == Qt.ForegroundRole and col == 3:
+            if c.duplicate:
+                return None
             if c.state == CheckState.ONLINE:
                 return GREEN
             if c.state in (CheckState.OFFLINE, CheckState.UNSUPPORTED):
@@ -418,7 +422,8 @@ class LinkGrabberTreeModel(PackageTreeModel):
             size = c.link.getDownloadSize()
             return format_size(size) if role == Qt.DisplayRole else size
         if col == 3:
-            return c.state.value + (f": {c.message}" if c.message else "")
+            text = c.state.value + (f": {c.message}" if c.message else "")
+            return f"{text} · {c.duplicate}" if c.duplicate else text
         if col == 4:
             return c.link.getPluginPatternMatcher()
         return None

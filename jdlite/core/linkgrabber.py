@@ -54,6 +54,8 @@ class CrawledLink:
     message: str = ""
     #: ticked in the "Add links" dialog (only ticked links are added)
     checked: bool = True
+    #: set if the file is in the download list already ("Already in downloads"/"Already downloaded")
+    duplicate: str = ""
 
     @property
     def id(self) -> int:
@@ -76,8 +78,11 @@ MAX_CRAWL_DEPTH = 5
 
 
 class LinkGrabber:
-    def __init__(self, registry: PluginRegistry, threads: int = 4, auto_check: bool = True):
+    def __init__(self, registry: PluginRegistry, threads: int = 4, auto_check: bool = True,
+                 duplicate_check: Optional[Callable[[DownloadLink, Optional[Type[PluginForHost]]], Optional[str]]] = None):
         self.registry = registry
+        #: returns a message if a link is in the download list already (DownloadController.duplicate_message)
+        self.duplicate_check = duplicate_check
         #: check new links right away; otherwise they stay "Not checked" until check() is called
         self.auto_check = auto_check
         self.links: List[CrawledLink] = []
@@ -134,6 +139,8 @@ class LinkGrabber:
         else:
             state = CheckState.PENDING if self.auto_check else CheckState.UNCHECKED
         crawled = CrawledLink(link, plugin, state)
+        if plugin is not None:
+            self._mark_duplicate(crawled)
         with self.lock:
             self.links.append(crawled)
         if state == CheckState.PENDING:
@@ -202,7 +209,21 @@ class LinkGrabber:
         except Exception as e:  # noqa: BLE001
             log.exception("Link check crashed for %s", crawled.link)
             crawled.state, crawled.message = CheckState.UNKNOWN, f"Plugin error: {e}"
+        self._mark_duplicate(crawled)  # some hosts only know the file ID after the check
         self._changed()
+
+    def _mark_duplicate(self, crawled: CrawledLink) -> None:
+        """Mark (and untick) links whose file is in the download list already."""
+        if self.duplicate_check is None or crawled.duplicate:
+            return
+        try:
+            message = self.duplicate_check(crawled.link, crawled.plugin)
+        except Exception:  # noqa: BLE001
+            log.exception("Duplicate check failed for %s", crawled.link)
+            return
+        if message:
+            crawled.duplicate = message
+            crawled.checked = False
 
     def check_unchecked(self) -> None:
         """Start the online check of all links that have not been checked yet."""

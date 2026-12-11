@@ -169,6 +169,11 @@ user directory takes precedence.
       images and galleries verified live (thread with 160 images + gallery, no duplicates).
 - [ ] Port `ImxToGallery` (`imx.to/g/<id>`) and `VipergirlsTo` (`/secure/<hex>` links).
 - [x] Subfolder per package (setting, default on).
+- [x] Existing files and duplicates: links already in the download list are marked and unticked
+      in the Add links dialog (by link ID, so thumbnail and image page URLs match); setting
+      "If the file exists": skip (same size), rename or overwrite; running downloads never share
+      a `.part` file and resume data of another link is not taken over.
+- [ ] "Ask" as a further choice for existing files (needs a dialog from the download thread).
 
 ## Other
 
