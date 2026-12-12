@@ -19,6 +19,7 @@ from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QGridLayout, QLabel, QLineEdit, QToolButton, QVBoxLayout,
                                QWidget)
 
+from ..i18n import _
 from ..runtime.captcha import CaptchaChallenge, CaptchaSolver, CaptchaType
 
 log = logging.getLogger(__name__)
@@ -42,7 +43,7 @@ justify-content:center;height:95vh;margin:0}}p{{color:#555}}</style></head>
 
 
 def build_widget_page(challenge: CaptchaChallenge) -> str:
-    script, css, _ = _WIDGETS[challenge.type]
+    script, css, _unused = _WIDGETS[challenge.type]
     return _PAGE.format(script=script, css=css, sitekey=html.escape(challenge.site_key or "", quote=True),
                         host=html.escape(challenge.host))
 
@@ -54,7 +55,7 @@ class WebCaptchaDialog(QDialog):
 
         self.challenge = challenge
         self.token: Optional[str] = None
-        self.setWindowTitle(f"Captcha – {challenge.host}")
+        self.setWindowTitle(_("Captcha – {host}").format(host=challenge.host))
         self.resize(480, 640)
         layout = QVBoxLayout(self)
         self.view = QWebEngineView(self)
@@ -81,8 +82,8 @@ class WebCaptchaDialog(QDialog):
 class ImageCaptchaDialog(QDialog):
     def __init__(self, challenge: CaptchaChallenge, parent: Optional[QWidget] = None):
         super().__init__(parent)
-        self.setWindowTitle(f"Captcha – {challenge.host}" if challenge.type == CaptchaType.IMAGE
-                            else f"Input – {challenge.host}")
+        self.setWindowTitle((_("Captcha – {host}") if challenge.type == CaptchaType.IMAGE
+                             else _("Input – {host}")).format(host=challenge.host))
         layout = QVBoxLayout(self)
         if challenge.type == CaptchaType.IMAGE and challenge.image:
             pix = QPixmap()
@@ -92,9 +93,9 @@ class ImageCaptchaDialog(QDialog):
             img = QLabel()
             img.setPixmap(pix)
             layout.addWidget(img)
-            layout.addWidget(QLabel("Please enter the code:"))
+            layout.addWidget(QLabel(_("Please enter the code:")))
         else:
-            layout.addWidget(QLabel(challenge.explain or "Input required:"))
+            layout.addWidget(QLabel(challenge.explain or _("Input required:")))
         self.edit = QLineEdit()
         if challenge.type == CaptchaType.TEXT_INPUT and "pass" in (challenge.explain or "").lower():
             self.edit.setEchoMode(QLineEdit.Password)
@@ -122,14 +123,14 @@ class ImageSelectCaptchaDialog(QDialog):
 
     def __init__(self, challenge: CaptchaChallenge, parent: Optional[QWidget] = None):
         super().__init__(parent)
-        self.setWindowTitle(f"Captcha – {challenge.host}")
+        self.setWindowTitle(_("Captcha – {host}").format(host=challenge.host))
         layout = QVBoxLayout(self)
         if challenge.example:
             example = QLabel()
             example.setPixmap(self._scaled(_pixmap(challenge.example)))
             example.setAlignment(Qt.AlignCenter)
             layout.addWidget(example)
-        hint = QLabel(challenge.explain or "Select all matching images")
+        hint = QLabel(challenge.explain or _("Select all matching images"))
         hint.setAlignment(Qt.AlignCenter)
         layout.addWidget(hint)
         grid = QGridLayout()
@@ -141,7 +142,7 @@ class ImageSelectCaptchaDialog(QDialog):
             button.setIcon(QIcon(self._scaled(_pixmap(data))))
             button.setIconSize(QSize(self.TILE, self.TILE))
             button.setFixedSize(self.TILE + 14, self.TILE + 14)
-            button.setToolTip(f"Image {i + 1}")
+            button.setToolTip(_("Image {n}").format(n=i + 1))
             button.setStyleSheet("QToolButton { border: 4px solid transparent; border-radius: 6px; padding: 1px;"
                                  " background: transparent; }"
                                  "QToolButton:hover { border-color: palette(mid); }"

@@ -21,6 +21,7 @@ jdlite = "jdlite.__main__:main"
 
 [dependency-groups]
 dev = [
+    "babel>=2.14",
     "nuitka>=4.4.1",
     "pytest>=8",
 ]

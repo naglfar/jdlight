@@ -174,6 +174,9 @@ user directory takes precedence.
       "If the file exists": skip (same size), rename or overwrite; running downloads never share
       a `.part` file and resume data of another link is not taken over.
 - [ ] "Ask" as a further choice for existing files (needs a dialog from the download thread).
+- [x] i18n prepared: gettext (`jdlite/i18n.py`), texts of GUI and core marked, plurals,
+      `tools/i18n.py` (Babel) for the catalogs, language setting, Qt's own texts follow.
+- [ ] First translation (German), then check the layouts with longer texts.
 
 ## Other
 

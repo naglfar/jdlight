@@ -10,6 +10,7 @@ from PySide6.QtGui import QColor
 
 from ..core.controller import DownloadController, DownloadItem, State
 from ..core.linkgrabber import CheckState, CrawledLink, LinkGrabber
+from ..i18n import N_, _, ngettext
 from ..runtime.encoding import format_size
 
 #: role that returns sortable raw values (numbers for sizes/progress/speed)
@@ -20,6 +21,19 @@ RED = QColor("#c62828")
 
 def format_speed(bps: float) -> str:
     return "" if bps <= 0 else f"{format_size(int(bps))}/s"
+
+
+def check_count_text(state: CheckState, n: int) -> str:
+    """"3 online", "1 offline" ... for the package rows of the link grabber."""
+    texts = {
+        CheckState.UNCHECKED: ngettext("{n} not checked", "{n} not checked", n),
+        CheckState.PENDING: ngettext("{n} checking", "{n} checking", n),
+        CheckState.ONLINE: ngettext("{n} online", "{n} online", n),
+        CheckState.OFFLINE: ngettext("{n} offline", "{n} offline", n),
+        CheckState.UNKNOWN: ngettext("{n} unknown", "{n} unknown", n),
+        CheckState.UNSUPPORTED: ngettext("{n} unsupported", "{n} unsupported", n),
+    }
+    return texts[state].format(n=n)
 
 
 def format_eta(seconds: float) -> str:
@@ -117,7 +131,7 @@ class PackageTreeModel(QAbstractItemModel):
 
     def headerData(self, section, orientation, role=Qt.DisplayRole):
         if orientation == Qt.Horizontal and role == Qt.DisplayRole:
-            return self.HEADERS[section]
+            return _(self.HEADERS[section])
         return None
 
     def object_at(self, index: QModelIndex) -> Tuple[str, Any]:
@@ -176,7 +190,7 @@ class PackageTreeModel(QAbstractItemModel):
 # downloads
 # ---------------------------------------------------------------------------
 class DownloadTreeModel(PackageTreeModel):
-    HEADERS = ("Name", "Host", "Size", "Progress", "Speed", "ETA", "Status")
+    HEADERS = (N_("Name"), N_("Host"), N_("Size"), N_("Progress"), N_("Speed"), N_("ETA"), N_("Status"))
     PROGRESS_COLUMN = 3
 
     def __init__(self, controller: DownloadController):
@@ -232,8 +246,8 @@ class DownloadTreeModel(PackageTreeModel):
         sized = [(done, size) for done, size in known if size > 0]
         if not sized:
             return 0
-        loaded = sum(done for done, _ in sized)
-        total = sum(size for _, size in sized)
+        loaded = sum(done for done, _size in sized)
+        total = sum(size for _done, size in sized)
         missing = len(items) - len(sized)
         if missing:
             avg = total / len(sized)
@@ -271,17 +285,17 @@ class DownloadTreeModel(PackageTreeModel):
             return format_eta((total - loaded) / speed) if speed > 0 and total > 0 else ""
         if col == 6:
             active = sum(1 for it in items if it.state == State.DOWNLOADING)
-            parts = [f"{finished}/{len(items)} finished"]
+            parts = [_("{finished}/{total} finished").format(finished=finished, total=len(items))]
             if active:
-                parts.insert(0, f"Downloading ({active})")
+                parts.insert(0, _("Downloading ({n})").format(n=active))
             if failed:
-                parts.append(f"{failed} failed")
+                parts.append(ngettext("{n} failed", "{n} failed", failed).format(n=failed))
             return ", ".join(parts)
         return None
 
     def item_data(self, item: DownloadItem, col: int, role: int) -> Any:
         if role == Qt.ToolTipRole:
-            return f"{item.link.getPluginPatternMatcher()}\n{item.message}"
+            return f"{item.link.getPluginPatternMatcher()}\n{_(item.message) if item.message else ''}"
         if role == Qt.ForegroundRole:
             if col == 6 and item.state == State.FINISHED:
                 return GREEN
@@ -306,7 +320,7 @@ class DownloadTreeModel(PackageTreeModel):
             loaded, total = self._loaded_total(item)
             return format_eta((total - loaded) / speed) if speed > 0 and total > 0 else ""
         if col == 6:
-            return item.state.value + (f": {item.message}" if item.message else "")
+            return _(item.state.value) + (f": {_(item.message)}" if item.message else "")
         return None
 
 
@@ -314,7 +328,7 @@ class DownloadTreeModel(PackageTreeModel):
 # link grabber
 # ---------------------------------------------------------------------------
 class LinkGrabberTreeModel(PackageTreeModel):
-    HEADERS = ("Name", "Host", "Size", "Status", "URL")
+    HEADERS = (N_("Name"), N_("Host"), N_("Size"), N_("Status"), N_("URL"))
 
     def __init__(self, grabber: LinkGrabber):
         super().__init__()
@@ -393,8 +407,10 @@ class LinkGrabberTreeModel(PackageTreeModel):
             return _size_text(total, any(s < 0 for s in sizes)) if role == Qt.DisplayRole else total
         if col == 3:
             dupes = sum(1 for c in items if c.duplicate)
-            text = ", ".join(f"{n} {state.value.lower()}" for state, n in counts.items() if n)
-            return text + (f", {dupes} already in downloads" if dupes else "")
+            parts = [check_count_text(state, n) for state, n in counts.items() if n]
+            if dupes:
+                parts.append(ngettext("{n} already in downloads", "{n} already in downloads", dupes).format(n=dupes))
+            return ", ".join(parts)
         return None
 
     @staticmethod
@@ -422,8 +438,8 @@ class LinkGrabberTreeModel(PackageTreeModel):
             size = c.link.getDownloadSize()
             return format_size(size) if role == Qt.DisplayRole else size
         if col == 3:
-            text = c.state.value + (f": {c.message}" if c.message else "")
-            return f"{text} · {c.duplicate}" if c.duplicate else text
+            text = _(c.state.value) + (f": {_(c.message)}" if c.message else "")
+            return f"{text} · {_(c.duplicate)}" if c.duplicate else text
         if col == 4:
             return c.link.getPluginPatternMatcher()
         return None

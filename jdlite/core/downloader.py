@@ -18,6 +18,7 @@ import time
 from dataclasses import asdict, dataclass
 from typing import Callable, Dict, List, Optional
 
+from ..i18n import _
 from ..runtime.browser import Browser, URLConnection
 from ..runtime.errors import AbortedException, LinkStatus, PluginException
 from ..runtime.plugin import DownloadInterface, Plugin
@@ -296,10 +297,10 @@ class HttpDownloader:
             err = self._errors[0]
             if isinstance(err, PluginException):
                 raise err
-            raise PluginException(LinkStatus.ERROR_DOWNLOAD_INCOMPLETE, f"Transfer failed: {err}", 30_000)
+            raise PluginException(LinkStatus.ERROR_DOWNLOAD_INCOMPLETE, _("Transfer failed: {error}").format(error=err), 30_000)
         loaded = sum(c.done for c in chunks)
         if total > 0 and loaded != total:
-            raise PluginException(LinkStatus.ERROR_DOWNLOAD_INCOMPLETE, f"Incomplete: {loaded}/{total}", 10_000)
+            raise PluginException(LinkStatus.ERROR_DOWNLOAD_INCOMPLETE, _("Incomplete: {loaded}/{total} bytes").format(loaded=loaded, total=total), 10_000)
         self._verify_hash(link, part_path)
         if self.if_exists != IF_EXISTS_OVERWRITE:
             final_path = _unique_path(final_path)
@@ -396,7 +397,7 @@ class HttpDownloader:
                 con = br.openRequestConnection(req, follow_redirects=True)
                 if con.getResponseCode() != 206:
                     raise PluginException(LinkStatus.ERROR_DOWNLOAD_INCOMPLETE,
-                                          f"Range request answered with {con.getResponseCode()}", 30_000)
+                                          _("Range request answered with {code}").format(code=con.getResponseCode()), 30_000)
             factory = self.dl.transform_factory
             transform = factory(chunk.start + chunk.done) if factory is not None else None
             with open(part_path, "r+b") as fh:

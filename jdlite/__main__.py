@@ -28,6 +28,7 @@ def run_gui() -> int:
     from .core.controller import DownloadController
     from .core.linkgrabber import LinkGrabber
     from .core.settings import Settings, data_dir
+    from .gui import translations
     from .gui.captcha import QtCaptchaSolver
     from .gui.main_window import MainWindow
     from .plugins.registry import PluginRegistry
@@ -39,6 +40,7 @@ def run_gui() -> int:
     app.setApplicationName("jdlite")
     app.setDesktopFileName("jdlite")
     settings = Settings.load()
+    translations.install(app, settings.language)
     settings.apply_network()
     registry = PluginRegistry.default()
     solver = QtCaptchaSolver()
@@ -57,11 +59,14 @@ def run_cli(urls, target: str, proxy=None, ca_file=None, flaresolverr=None) -> i
 
     from .core.controller import DownloadController, State
     from .core.linkgrabber import CheckState, LinkGrabber, guess_package_name
+    from . import i18n
     from .core.settings import Settings
+    from .i18n import _
     from .plugins.registry import PluginRegistry
     from .runtime.link import FilePackage
 
     settings = Settings.load()
+    i18n.setup(settings.language)
     settings.download_dir = target
     if proxy is not None:
         settings.proxy, settings.proxy_hosts = proxy, ""
@@ -75,11 +80,11 @@ def run_cli(urls, target: str, proxy=None, ca_file=None, flaresolverr=None) -> i
     grabber.add_text("\n".join(urls))
     grabber.wait_idle()
     if not grabber.links:
-        print("No supported links.")
+        print(_("No supported links."))
         return 1
     for c in grabber.links:
         pkg = f"[{c.package_name}] " if c.package_name else ""
-        print(f"{c.state.value:12} {pkg}{c.link.getName()}  ({c.link.getDownloadSize()} B)  {c.message}")
+        print(f"{_(c.state.value):12} {pkg}{c.link.getName()}  ({c.link.getDownloadSize()} B)  {_(c.message) if c.message else ''}")
     controller = DownloadController(registry, settings)
     links = grabber.take([c for c in grabber.links if c.plugin is not None and c.state != CheckState.OFFLINE])
     groups = {}
@@ -96,7 +101,7 @@ def run_cli(urls, target: str, proxy=None, ca_file=None, flaresolverr=None) -> i
                 print(f"\r{it.link.getName()}: {it.progress.loaded}/{it.progress.total}", end="", flush=True)
     print()
     for it in controller.items:
-        print(f"{it.state.value:12} {it.link.getName()} {it.file_path or it.message}")
+        print(f"{_(it.state.value):12} {it.link.getName()} {it.file_path or (_(it.message) if it.message else '')}")
     controller.shutdown()
     grabber.shutdown()
     return 0 if all(it.state == State.FINISHED for it in controller.items) else 1

@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (QApplication, QDialog, QHeaderView, QInputDialog,
 from ..core.controller import Category, DownloadController, DownloadItem, State, category_of
 from ..core.linkgrabber import LinkGrabber
 from ..core.settings import Settings
+from ..i18n import _, ngettext
 from ..runtime.encoding import format_size
 from . import icons
 from .add_links import AddLinksDialog
@@ -29,7 +30,7 @@ SPEED_PRESETS = (0, 256, 512, 1024, 2048, 5120, 10240)
 
 
 def _limit_text(kib: int) -> str:
-    return "unlimited" if kib <= 0 else f"{format_size(kib * 1024)}/s"
+    return _("unlimited") if kib <= 0 else f"{format_size(kib * 1024)}/s"
 
 
 class MainWindow(QMainWindow):
@@ -60,8 +61,8 @@ class MainWindow(QMainWindow):
         self.dl_state = TreeState(self.dl_view, self.dl_model)
         self.dl_model.rename_handler = self._rename_download
         self.dl_view.selectionModel().selectionChanged.connect(self._update_actions)
-        self._view_action("Rename", Qt.Key_F2, lambda: self._start_rename(self.dl_view))
-        self._view_action("Remove", QKeySequence.Delete, self._remove_selected)
+        self._view_action(_("Rename"), Qt.Key_F2, lambda: self._start_rename(self.dl_view))
+        self._view_action(_("Remove"), QKeySequence.Delete, self._remove_selected)
 
         # --- filter sidebar ------------------------------------------------
         self.sidebar = QTreeWidget()
@@ -77,7 +78,7 @@ class MainWindow(QMainWindow):
         self.sidebar.header().setSectionResizeMode(1, QHeaderView.ResizeToContents)
         self._category_items = {}
         for category in Category:
-            item = QTreeWidgetItem([category.value, "0"])
+            item = QTreeWidgetItem([_(category.value), "0"])
             item.setTextAlignment(1, Qt.AlignRight | Qt.AlignVCenter)
             item.setData(0, Qt.UserRole, category)
             self.sidebar.addTopLevelItem(item)
@@ -108,23 +109,23 @@ class MainWindow(QMainWindow):
             return a
 
         # lambda: triggered(checked) would otherwise arrive as ``text=False`` and skip the clipboard
-        self.act_add = action("&Add links…", lambda: self.open_add_links(), "Ctrl+L", "add")
-        self.act_paste = action("&Paste links", self._paste, QKeySequence.Paste)
-        self.act_quit = action("&Quit", self.close, QKeySequence.Quit)
-        self.act_start = action("&Start", self._start, None, "start")
-        self.act_pause = action("&Pause", self._pause, None, "pause")
-        self.act_remove = action("&Remove…", self._remove_selected, None, "remove")
-        self.act_remove_finished = action("Remove &finished", self.controller.remove_finished, None, "remove_finished")
-        self.act_select_all = action("Select &all", self.dl_view.selectAll)
-        self.act_find = action("&Filter…", self._focus_search, QKeySequence.Find)
-        self.act_settings = action("&Configure jdlite…", self.settings_dialog, "Ctrl+Shift+,", "settings")
-        self.act_about = action("&About jdlite", self._about)
-        self.act_about_qt = action("About &Qt", QApplication.aboutQt)
-        self.act_menubar = action("Show &Menubar", self._toggle_menubar, "Ctrl+M", "menu")
+        self.act_add = action(_("&Add links…"), lambda: self.open_add_links(), "Ctrl+L", "add")
+        self.act_paste = action(_("&Paste links"), self._paste, QKeySequence.Paste)
+        self.act_quit = action(_("&Quit"), self.close, QKeySequence.Quit)
+        self.act_start = action(_("&Start"), self._start, None, "start")
+        self.act_pause = action(_("&Pause"), self._pause, None, "pause")
+        self.act_remove = action(_("&Remove…"), self._remove_selected, None, "remove")
+        self.act_remove_finished = action(_("Remove &finished"), self.controller.remove_finished, None, "remove_finished")
+        self.act_select_all = action(_("Select &all"), self.dl_view.selectAll)
+        self.act_find = action(_("&Filter…"), self._focus_search, QKeySequence.Find)
+        self.act_settings = action(_("&Configure jdlite…"), self.settings_dialog, "Ctrl+Shift+,", "settings")
+        self.act_about = action(_("&About jdlite"), self._about)
+        self.act_about_qt = action(_("About &Qt"), QApplication.aboutQt)
+        self.act_menubar = action(_("Show &Menubar"), self._toggle_menubar, "Ctrl+M", "menu")
         self.act_menubar.setCheckable(True)
 
         # --- toolbar ----------------------------------------------------
-        tb = QToolBar("Main Toolbar")
+        tb = QToolBar(_("Main Toolbar"))
         tb.setObjectName("mainToolBar")
         tb.setMovable(False)
         tb.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
@@ -134,15 +135,15 @@ class MainWindow(QMainWindow):
         self.menuBar().setStyleSheet(menubar_style())
         self.addToolBar(tb)
         self.toolbar = tb
-        for act, text in ((self.act_add, "Add links"), (self.act_start, "Start"), (self.act_pause, "Pause"),
-                          (self.act_remove, "Remove")):
+        for act, text in ((self.act_add, _("Add links")), (self.act_start, _("Start")),
+                          (self.act_pause, _("Pause")), (self.act_remove, _("Remove"))):
             act.setIconText(text)  # short labels in the toolbar
             tb.addAction(act)
         spacer = QWidget()
         spacer.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         tb.addWidget(spacer)
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Filter")
+        self.search.setPlaceholderText(_("Filter"))
         self.search.setClearButtonEnabled(True)
         self.search.setMaximumWidth(280)
         self.search.setMinimumWidth(200)
@@ -152,31 +153,31 @@ class MainWindow(QMainWindow):
         tb.addWidget(self.search)
         # menu ("hamburger") button, only shown while the menu bar is hidden
         self.menu_button = QToolButton()
-        self.menu_button.setToolTip("Menu")
+        self.menu_button.setToolTip(_("Menu"))
         self.menu_button.setAutoRaise(True)
         self._menu_button_action = tb.addWidget(self.menu_button)
         self.act_toolbar = tb.toggleViewAction()
-        self.act_toolbar.setText("Show &Toolbar")
+        self.act_toolbar.setText(_("Show &Toolbar"))
         # "triggered" only fires for user actions ("toggled" also fires when Qt shows/hides the window)
         self.act_toolbar.triggered.connect(self._toolbar_toggled)
 
         # --- menu bar ---------------------------------------------------
         mb = self.menuBar()
-        file_menu = mb.addMenu("&File")
+        file_menu = mb.addMenu(_("&File"))
         file_menu.addActions([self.act_add, self.act_paste])
         file_menu.addSeparator()
         file_menu.addAction(self.act_quit)
-        dl_menu = mb.addMenu("&Downloads")
+        dl_menu = mb.addMenu(_("&Downloads"))
         dl_menu.addActions([self.act_start, self.act_pause])
         dl_menu.addSeparator()
         dl_menu.addActions([self.act_remove, self.act_remove_finished])
         dl_menu.addSeparator()
         dl_menu.addActions([self.act_select_all, self.act_find])
-        settings_menu = mb.addMenu("&Settings")
+        settings_menu = mb.addMenu(_("&Settings"))
         settings_menu.addActions([self.act_menubar, self.act_toolbar])
         settings_menu.addSeparator()
         settings_menu.addAction(self.act_settings)
-        help_menu = mb.addMenu("&Help")
+        help_menu = mb.addMenu(_("&Help"))
         help_menu.addActions([self.act_about, self.act_about_qt])
         self._menus = [file_menu, dl_menu, settings_menu, help_menu]
         # the menu is opened on click instead of being attached with setMenu(): that way no
@@ -193,14 +194,15 @@ class MainWindow(QMainWindow):
         self.status_captcha = QLabel()
         self.speed_button = QToolButton()
         self.speed_button.setAutoRaise(True)
-        self.speed_button.setToolTip("Download speed – click to change the limit")
+        self.speed_button.setToolTip(_("Download speed – click to change the limit"))
         self._limit_menu = self._build_limit_menu()
         self.speed_button.clicked.connect(lambda: self._popup(self.speed_button, self._limit_menu, above=True))
         self.statusBar().addPermanentWidget(self.status_captcha)
         self.statusBar().addPermanentWidget(self.speed_button)
-        self.statusBar().showMessage(f"{plugin_count} hoster plugins loaded", 8000)
+        self.statusBar().showMessage(ngettext("{n} hoster plugin loaded", "{n} hoster plugins loaded", plugin_count)
+                                     .format(n=plugin_count), 8000)
         captcha_solver.queue_changed.connect(
-            lambda n: self.status_captcha.setText(f"Captchas queued: {n}" if n else ""))
+            lambda n: self.status_captcha.setText(_("Captchas queued: {n}").format(n=n) if n else ""))
 
         # --- clipboard --------------------------------------------------
         self._last_clip = ""
@@ -242,8 +244,10 @@ class MainWindow(QMainWindow):
         total = sum(self.dl_model.speed_of(it) for it in items)
         active = counts[Category.ACTIVE]
         speed = format_speed(total) or "0 B/s"
-        self.speed_button.setText(f"\u2193 {speed}  ·  limit {_limit_text(self.settings.speed_limit_kib)}"
-                                  + (f"  ·  {active} active" if active else ""))
+        parts = ["\u2193 " + speed, _("limit {limit}").format(limit=_limit_text(self.settings.speed_limit_kib))]
+        if active:
+            parts.append(ngettext("{n} active", "{n} active", active).format(n=active))
+        self.speed_button.setText("  ·  ".join(parts))
         if self.add_dialog is not None and self.add_dialog.isVisible():
             self.add_dialog.refresh()
 
@@ -263,8 +267,8 @@ class MainWindow(QMainWindow):
 
     def _update_actions(self, *args) -> None:
         has_selection = bool(self.dl_view.selectionModel().selectedRows())
-        self.act_start.setToolTip("Start selected downloads" if has_selection else "Start all downloads")
-        self.act_pause.setToolTip("Pause selected downloads" if has_selection else "Pause all downloads")
+        self.act_start.setToolTip(_("Start selected downloads") if has_selection else _("Start all downloads"))
+        self.act_pause.setToolTip(_("Pause selected downloads") if has_selection else _("Pause all downloads"))
         self.act_remove.setEnabled(has_selection)
 
     def _start(self) -> None:
@@ -285,8 +289,9 @@ class MainWindow(QMainWindow):
         items = self._selected()
         if not items:
             return
-        text = f"Remove {len(items)} download{'s' if len(items) > 1 else ''} from the list?"
-        if QMessageBox.question(self, "Remove", text + "\nFiles on disk are kept.") == QMessageBox.Yes:
+        text = ngettext("Remove {n} download from the list?", "Remove {n} downloads from the list?",
+                        len(items)).format(n=len(items))
+        if QMessageBox.question(self, _("Remove"), text + "\n" + _("Files on disk are kept.")) == QMessageBox.Yes:
             self.controller.remove(items)
 
     # ---- adding links ------------------------------------------------------
@@ -326,13 +331,13 @@ class MainWindow(QMainWindow):
         menu = QMenu(self)
         menu.addAction(self.act_start)
         menu.addAction(self.act_pause)
-        menu.addAction("Open folder", lambda: self._open_folder(items[0]))
-        rename = menu.addAction("Rename", lambda: self._start_rename(self.dl_view))
+        menu.addAction(_("Open folder"), lambda: self._open_folder(items[0]))
+        rename = menu.addAction(_("Rename"), lambda: self._start_rename(self.dl_view))
         rename.setShortcut(QKeySequence(Qt.Key_F2))
-        menu.addAction("Copy URL", lambda: QGuiApplication.clipboard().setText(
+        menu.addAction(_("Copy URL"), lambda: QGuiApplication.clipboard().setText(
             "\n".join(it.link.getPluginPatternMatcher() for it in items)))
         menu.addSeparator()
-        remove = menu.addAction("Remove…", self._remove_selected)
+        remove = menu.addAction(_("Remove…"), self._remove_selected)
         remove.setShortcut(QKeySequence.Delete)
         menu.exec(self.dl_view.viewport().mapToGlobal(pos))
 
@@ -353,7 +358,7 @@ class MainWindow(QMainWindow):
             else:
                 self.controller.rename_item(obj, new_name)
         except (ValueError, OSError) as e:
-            QMessageBox.warning(self, "Rename", str(e))
+            QMessageBox.warning(self, _("Rename"), str(e))
             return str(e)
         return None
 
@@ -373,18 +378,18 @@ class MainWindow(QMainWindow):
     # ---- speed limit -------------------------------------------------------
     def _build_limit_menu(self) -> QMenu:
         menu = QMenu(self)
-        menu.addSection("Speed limit")
+        menu.addSection(_("Speed limit"))
         for kib in SPEED_PRESETS:
             act = menu.addAction(_limit_text(kib), lambda k=kib: self.set_speed_limit(k))
             act.setCheckable(True)
         menu.addSeparator()
-        menu.addAction("Custom…", self._custom_limit)
+        menu.addAction(_("Custom…"), self._custom_limit)
         menu.aboutToShow.connect(lambda: [a.setChecked(a.text() == _limit_text(self.settings.speed_limit_kib))
                                           for a in menu.actions() if a.isCheckable()])
         return menu
 
     def _custom_limit(self) -> None:
-        value, ok = QInputDialog.getInt(self, "Speed limit", "Limit in KiB/s (0 = unlimited):",
+        value, ok = QInputDialog.getInt(self, _("Speed limit"), _("Limit in KiB/s (0 = unlimited):"),
                                         self.settings.speed_limit_kib, 0, 10_000_000, 64)
         if ok:
             self.set_speed_limit(value)
@@ -438,10 +443,10 @@ class MainWindow(QMainWindow):
     def _about(self) -> None:
         from .. import __version__
 
-        QMessageBox.about(self, "About jdlite",
+        QMessageBox.about(self, _("About jdlite"),
                           f"<h3>jdlite {__version__}</h3>"
-                          "<p>Lightweight download manager running ported JDownloader plugins.</p>"
-                          "<p>License: GNU General Public License v3.0 or later</p>")
+                          "<p>" + _("Lightweight download manager running ported JDownloader plugins.") + "</p>"
+                          "<p>" + _("License: GNU General Public License v3.0 or later") + "</p>")
 
     def _apply_icons(self) -> None:
         if not getattr(self, "_icon_actions", None):
@@ -462,7 +467,7 @@ class MainWindow(QMainWindow):
         super().changeEvent(event)
 
     def closeEvent(self, event) -> None:
-        self.statusBar().showMessage("Shutting down …")
+        self.statusBar().showMessage(_("Shutting down …"))
         if self.add_dialog is not None:
             self.add_dialog.close()
         self.controller.shutdown()

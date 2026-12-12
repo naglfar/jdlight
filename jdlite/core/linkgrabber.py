@@ -13,6 +13,7 @@ from typing import Callable, List, Optional, Set, Type
 
 import requests
 
+from ..i18n import N_, _
 from ..plugins.registry import PluginRegistry
 from ..runtime.errors import LinkStatus, PluginException
 from ..runtime.link import AvailableStatus, DownloadLink, FilePackage
@@ -38,12 +39,12 @@ def extract_urls(text: str) -> List[str]:
 
 
 class CheckState(enum.Enum):
-    UNCHECKED = "Not checked"
-    PENDING = "Checking"
-    ONLINE = "Online"
-    OFFLINE = "Offline"
-    UNKNOWN = "Unknown"
-    UNSUPPORTED = "Unsupported"
+    UNCHECKED = N_("Not checked")
+    PENDING = N_("Checking")
+    ONLINE = N_("Online")
+    OFFLINE = N_("Offline")
+    UNKNOWN = N_("Unknown")
+    UNSUPPORTED = N_("Unsupported")
 
 
 @dataclass
@@ -166,10 +167,10 @@ class LinkGrabber:
             state = CheckState.OFFLINE if e.status == LinkStatus.ERROR_FILE_NOT_FOUND else CheckState.UNKNOWN
             self._add_failed(source, state, e.message or e.status.name)
         except requests.RequestException as e:
-            self._add_failed(source, CheckState.UNKNOWN, f"Network error: {type(e).__name__}")
+            self._add_failed(source, CheckState.UNKNOWN, _("Network error: {error}").format(error=type(e).__name__))
         except Exception as e:  # noqa: BLE001
             log.exception("Crawler crashed for %s", url)
-            self._add_failed(source, CheckState.UNKNOWN, f"Crawler error: {e}")
+            self._add_failed(source, CheckState.UNKNOWN, _("Crawler error: {error}").format(error=e))
         finally:
             with self.lock:
                 self.crawling -= 1
@@ -205,10 +206,10 @@ class LinkGrabber:
             else:
                 crawled.state, crawled.message = CheckState.UNKNOWN, e.message or e.status.name
         except requests.RequestException as e:
-            crawled.state, crawled.message = CheckState.UNKNOWN, f"Network error: {type(e).__name__}"
+            crawled.state, crawled.message = CheckState.UNKNOWN, _("Network error: {error}").format(error=type(e).__name__)
         except Exception as e:  # noqa: BLE001
             log.exception("Link check crashed for %s", crawled.link)
-            crawled.state, crawled.message = CheckState.UNKNOWN, f"Plugin error: {e}"
+            crawled.state, crawled.message = CheckState.UNKNOWN, _("Plugin error: {error}").format(error=e)
         self._mark_duplicate(crawled)  # some hosts only know the file ID after the check
         self._changed()
 
@@ -241,7 +242,7 @@ class LinkGrabber:
     def rename_link(self, crawled: CrawledLink, new_name: str) -> None:
         new_name = new_name.strip()
         if not new_name:
-            raise ValueError("The name must not be empty.")
+            raise ValueError(_("The name must not be empty."))
         crawled.link.forced_name = new_name
         self._changed()
 
@@ -249,7 +250,7 @@ class LinkGrabber:
         """Give all links of a link grabber package a new (shared) package."""
         new_name = new_name.strip()
         if not new_name:
-            raise ValueError("The name must not be empty.")
+            raise ValueError(_("The name must not be empty."))
         old = items[0].link.getFilePackage() if items else None
         package = FilePackage(new_name)
         if old is not None:

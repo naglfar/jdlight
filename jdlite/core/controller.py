@@ -13,6 +13,7 @@ from typing import Callable, Dict, List, Optional
 
 import requests
 
+from ..i18n import N_, _
 from ..plugins.registry import PluginRegistry
 from ..runtime.captcha import CaptchaSolver, NoCaptchaSolver
 from ..runtime.errors import AbortedException, LinkStatus, PluginException
@@ -25,17 +26,17 @@ log = logging.getLogger(__name__)
 
 
 class State(enum.Enum):
-    QUEUED = "Queued"
-    RUNNING = "Running"
-    WAITING = "Waiting"
-    CAPTCHA = "Captcha"
-    DOWNLOADING = "Downloading"
-    RETRY = "Retry"
-    FINISHED = "Finished"
-    FAILED = "Failed"
-    OFFLINE = "Offline"
-    STOPPED = "Stopped"
-    DISABLED = "Disabled"
+    QUEUED = N_("Queued")
+    RUNNING = N_("Running")
+    WAITING = N_("Waiting")
+    CAPTCHA = N_("Captcha")
+    DOWNLOADING = N_("Downloading")
+    RETRY = N_("Retry")
+    FINISHED = N_("Finished")
+    FAILED = N_("Failed")
+    OFFLINE = N_("Offline")
+    STOPPED = N_("Stopped")
+    DISABLED = N_("Disabled")
 
 
 ACTIVE_STATES = {State.RUNNING, State.WAITING, State.CAPTCHA, State.DOWNLOADING}
@@ -44,11 +45,11 @@ ACTIVE_STATES = {State.RUNNING, State.WAITING, State.CAPTCHA, State.DOWNLOADING}
 class Category(enum.Enum):
     """Filter groups of the download list."""
 
-    ALL = "All"
-    WAITING = "Waiting"
-    ACTIVE = "Active"
-    FINISHED = "Finished"
-    FAILED = "Failed"
+    ALL = N_("All")
+    WAITING = N_("Waiting")
+    ACTIVE = N_("Active")
+    FINISHED = N_("Finished")
+    FAILED = N_("Failed")
 
 
 def category_of(state: State) -> Category:
@@ -91,7 +92,7 @@ class DownloadItem:
 
 
 #: message of downloads that were skipped because the file was already on disk
-SKIPPED_EXISTS = "File already exists"
+SKIPPED_EXISTS = N_("File already exists")
 
 
 def link_dupe_id(plugin_cls, link: DownloadLink) -> str:
@@ -194,7 +195,7 @@ class DownloadController:
         it = self.find_duplicate(link, plugin_cls)
         if it is None:
             return None
-        return "Already downloaded" if it.state == State.FINISHED else "Already in downloads"
+        return N_("Already downloaded") if it.state == State.FINISHED else N_("Already in downloads")
 
     def remove_finished(self) -> None:
         self.remove([it for it in self.items if it.state == State.FINISHED])
@@ -288,14 +289,14 @@ class DownloadController:
                     continue
                 plugin_cls = self.registry.find(it.link.getPluginPatternMatcher())
                 if plugin_cls is None:
-                    it.state, it.message = State.FAILED, "No plugin"
+                    it.state, it.message = State.FAILED, N_("No plugin")
                     continue
                 limit = plugin_cls(PluginEnvironment()).getMaxSimultanFreeDownloadNum()
                 if 0 < limit <= per_host.get(it.link.host, 0):
                     continue
                 per_host[it.link.host] = per_host.get(it.link.host, 0) + 1
                 free_slots -= 1
-                it.state, it.message = State.RUNNING, "Starting"
+                it.state, it.message = State.RUNNING, N_("Starting")
                 it.abort = threading.Event()
                 t = threading.Thread(target=self._run_item, args=(it, plugin_cls), name=f"dl-{it.id}", daemon=True)
                 self._threads[it.id] = t
@@ -319,7 +320,7 @@ class DownloadController:
 
         class _SolverProxy(CaptchaSolver):
             def submit(inner, challenge):  # noqa: N805
-                it.state, it.message = State.CAPTCHA, "Solve captcha"
+                it.state, it.message = State.CAPTCHA, N_("Solve captcha")
                 self._changed()
                 self.captcha_solver.submit(challenge)
 
@@ -347,7 +348,7 @@ class DownloadController:
                 plugin = plugin_cls(env)
                 plugin.run_download(it.link)
             if it.file_path is None:
-                raise PluginException(LinkStatus.ERROR_PLUGIN_DEFECT, "Plugin did not start a download")
+                raise PluginException(LinkStatus.ERROR_PLUGIN_DEFECT, _("Plugin did not start a download"))
             if skipped:
                 it.progress = None  # shows the full size, nothing was transferred
             it.state, it.message = State.FINISHED, SKIPPED_EXISTS if skipped else ""
@@ -364,10 +365,10 @@ class DownloadController:
             if abort.is_set():
                 it.state, it.message = State.STOPPED, ""
             else:
-                self._retry(it, f"Network error: {type(e).__name__}", 30_000)
+                self._retry(it, _("Network error: {error}").format(error=type(e).__name__), 30_000)
         except Exception as e:  # noqa: BLE001
             log.exception("Plugin crashed for %s", it.link)
-            it.state, it.message = State.FAILED, f"Plugin error: {e}"
+            it.state, it.message = State.FAILED, _("Plugin error: {error}").format(error=e)
         finally:
             it.wait_remaining_ms = 0
             self._threads.pop(it.id, None)
@@ -395,16 +396,16 @@ class DownloadController:
         """
         new_name = new_name.strip()
         if not new_name:
-            raise ValueError("The name must not be empty.")
+            raise ValueError(_("The name must not be empty."))
         with self.lock:
             if it.state in ACTIVE_STATES:
-                raise ValueError("Stop the download before renaming it.")
+                raise ValueError(_("Stop the download before renaming it."))
             disk_name = sanitize_filename(new_name)
             if it.state == State.FINISHED and it.file_path and os.path.exists(it.file_path):
                 new_path = os.path.join(os.path.dirname(it.file_path), disk_name)
                 if new_path != it.file_path:
                     if os.path.exists(new_path):
-                        raise ValueError(f"A file named \"{disk_name}\" already exists.")
+                        raise ValueError(_("A file named \"{name}\" already exists.").format(name=disk_name))
                     os.rename(it.file_path, new_path)
                     it.file_path = new_path
             else:
@@ -413,7 +414,7 @@ class DownloadController:
                 new_part = os.path.join(folder, disk_name) + ".part"
                 if os.path.exists(old_part) and old_part != new_part:
                     if os.path.exists(new_part):
-                        raise ValueError(f"A partial download named \"{disk_name}\" already exists.")
+                        raise ValueError(_("A partial download named \"{name}\" already exists.").format(name=disk_name))
                     os.rename(old_part, new_part)
                     if os.path.exists(old_part + ".json"):
                         os.replace(old_part + ".json", new_part + ".json")
@@ -425,11 +426,11 @@ class DownloadController:
         """Rename a package; its subfolder is renamed as well if it already exists."""
         new_name = new_name.strip()
         if not new_name:
-            raise ValueError("The name must not be empty.")
+            raise ValueError(_("The name must not be empty."))
         with self.lock:
             items = [it for it in self.items if it.package is package]
             if any(it.state in ACTIVE_STATES for it in items):
-                raise ValueError("Stop the downloads of this package before renaming it.")
+                raise ValueError(_("Stop the downloads of this package before renaming it."))
             old_dir = self.target_dir(items[0]) if items else None
             old_name = package.name
             package.name = new_name
@@ -437,7 +438,7 @@ class DownloadController:
             if old_dir and new_dir and old_dir != new_dir and os.path.isdir(old_dir):
                 if os.path.exists(new_dir):
                     package.name = old_name
-                    raise ValueError(f"The folder \"{new_dir}\" already exists.")
+                    raise ValueError(_("The folder \"{folder}\" already exists.").format(folder=new_dir))
                 os.rename(old_dir, new_dir)
                 for it in items:
                     if it.file_path and it.file_path.startswith(old_dir + os.sep):
@@ -467,16 +468,16 @@ class DownloadController:
         msg = e.message or e.status.name
         log.info("PluginException for %s: %r", it.link, e)
         if e.status == LinkStatus.ERROR_FILE_NOT_FOUND:
-            it.state, it.message = State.OFFLINE, "File not found"
+            it.state, it.message = State.OFFLINE, N_("File not found")
             it.link.setAvailable(False)
         elif e.status in (LinkStatus.ERROR_TEMPORARILY_UNAVAILABLE, LinkStatus.ERROR_HOSTER_TEMPORARILY_UNAVAILABLE,
                           LinkStatus.ERROR_IP_BLOCKED, LinkStatus.ERROR_DOWNLOAD_INCOMPLETE,
                           LinkStatus.ERROR_DOWNLOAD_FAILED_TIMEOUT):
             self._retry(it, msg, e.wait_ms if e.wait_ms > 0 else 60_000)
         elif e.status in (LinkStatus.ERROR_CAPTCHA, LinkStatus.ERROR_RETRY):
-            self._retry(it, msg if e.status == LinkStatus.ERROR_RETRY else "Captcha wrong/skipped", 1000)
+            self._retry(it, msg if e.status == LinkStatus.ERROR_RETRY else N_("Captcha wrong/skipped"), 1000)
         elif e.status == LinkStatus.ERROR_PREMIUM:
-            it.state, it.message = State.FAILED, msg if e.message else "Premium account required"
+            it.state, it.message = State.FAILED, msg if e.message else N_("Premium account required")
         else:
             it.state, it.message = State.FAILED, msg
 

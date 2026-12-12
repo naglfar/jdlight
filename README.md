@@ -38,6 +38,21 @@ uv add <package>                 # add a runtime dependency
 uv add --dev <package>           # add a development dependency
 ```
 
+### Translations
+
+The user interface is prepared for translations (gettext); so far it is English only.
+Texts are marked in the code with `_("…")`, `ngettext("one {n}", "{n} more", n)` and
+`N_("…")` for constants; placeholders are named and filled with `.format()` (see
+`jdlite/i18n.py`). Log messages and texts of the ported plugins stay English. The language
+follows the system unless one is chosen in the settings (applies after a restart).
+
+```bash
+uv run python tools/i18n.py extract      # update jdlite/locale/jdlite.pot from the code
+uv run python tools/i18n.py init de      # start a catalog: jdlite/locale/de/LC_MESSAGES/jdlite.po
+uv run python tools/i18n.py update       # merge new texts into all catalogs
+uv run python tools/i18n.py compile      # .po -> .mo (commit both)
+```
+
 ### Standalone build (Nuitka)
 
 ```bash

@@ -41,6 +41,8 @@ class Settings:
     #: target file exists: "skip" (if it has the same size, else rename), "rename" or "overwrite"
     if_file_exists: str = "skip"
     linkcheck_threads: int = 4
+    #: language of the user interface ("" = system language, "en" = the English source texts)
+    language: str = ""
     #: "Add links" dialog: check new links online right away
     auto_linkcheck: bool = True
     #: "Add links" dialog: also add links whose online check has not finished (or was not started)

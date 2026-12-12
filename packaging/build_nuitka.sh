@@ -24,6 +24,7 @@ fi
     --enable-plugin=pyside6 \
     --include-package=jdlite \
     --include-package-data=jdlite.plugins \
+    --include-data-dir=jdlite/locale=jdlite/locale \
     --nofollow-import-to=tests \
     --output-dir="$OUT" \
     --output-filename=jdlite.bin \
