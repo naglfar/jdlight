@@ -166,7 +166,9 @@ user directory takes precedence.
 - [x] Crawler support in the link grabber (results are processed recursively, crawler packages
       are kept); vipergirls.to threads and imx.to images verified live (184 images, MD5 ok),
       vipr.im images verified live (thread with 144 images, full-size downloads), pixhost.cc
-      images and galleries verified live (thread with 160 images + gallery, no duplicates).
+      images and galleries verified live (thread with 160 images + gallery, no duplicates),
+      turboimagehost.com images verified live via FlareSolverr (thread with 78 images; the
+      image pages are behind Cloudflare). Albums are ported but not verified live yet.
 - [ ] Port `ImxToGallery` (`imx.to/g/<id>`) and `VipergirlsTo` (`/secure/<hex>` links).
 - [x] Subfolder per package (setting, default on).
 - [x] Existing files and duplicates: links already in the download list are marked and unticked

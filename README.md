@@ -85,7 +85,7 @@ jdlite/
                    Mediafire, Gofile, Pixeldrain,
                    rapidshare.io, imx.to, vipr.im, pixhost)
     decrypter/     crawler plugins (Google Drive, Gofile and Mediafire folders, vipergirls.to threads,
-                   pixhost galleries)
+                   pixhost galleries, turboimagehost images and albums)
     templates/     ported JD base classes (XFileSharingProBasic, YetiShareCore, TurbobitCore,
                    XFileSharingProBasicSpecialFilejoker)
     data/          hoster data generated from the JD sources (xfs_hosts.json, yetishare_hosts.json)
@@ -167,7 +167,7 @@ online check, XFS and YetiShare free download (download1 → download2, wait tim
 captcha), MEGA public file links (decryption while downloading + MAC check),
 Rapidgator free download (timer, wait, Turnstile/reCaptcha),
 crawler plugins (e.g. a vipergirls.to thread -> one package per post with all
-imx.to / vipr.im / pixhost images), XFS image hosters (image page, 'continue to image' form), MD5/SHA-256 check against hashes published by the hoster,
+imx.to / vipr.im / pixhost / turboimagehost images), XFS image hosters (image page, 'continue to image' form), MD5/SHA-256 check against hashes published by the hoster,
 DirectHTTP, multi-chunk download, resume after abort, speed limit,
 persistence of the download list.
 
