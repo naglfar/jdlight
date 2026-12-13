@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, List, Optional, Sequence, Tuple
 
 from PySide6.QtCore import QAbstractItemModel, QModelIndex, Qt
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QGuiApplication, QPalette
 
 from ..core.controller import DownloadController, DownloadItem, State
 from ..core.linkgrabber import CheckState, CrawledLink, LinkGrabber
@@ -26,6 +26,7 @@ def format_speed(bps: float) -> str:
 def check_count_text(state: CheckState, n: int) -> str:
     """"3 online", "1 offline" ... for the package rows of the link grabber."""
     texts = {
+        CheckState.COLLECTING: ngettext("{n} page being collected", "{n} pages being collected", n),
         CheckState.UNCHECKED: ngettext("{n} not checked", "{n} not checked", n),
         CheckState.PENDING: ngettext("{n} checking", "{n} checking", n),
         CheckState.ONLINE: ngettext("{n} online", "{n} online", n),
@@ -333,11 +334,18 @@ class LinkGrabberTreeModel(PackageTreeModel):
     def __init__(self, grabber: LinkGrabber):
         super().__init__()
         self.grabber = grabber
+        #: packages in which crawlers are still collecting: shown unticked and greyed out
+        self.collecting: set = set()
+        #: current frame of the activity indicator in the status column of those packages
+        self.spinner_frame = 0
+
+    def is_collecting(self, kind: str, obj) -> bool:
+        return (obj.name if kind == "group" else obj.group_name) in self.collecting
 
     # ---- tick boxes (which links are added) ------------------------------
     def flags(self, index: QModelIndex):
         flags = super().flags(index)
-        if index.isValid() and index.column() == 0:
+        if index.isValid() and index.column() == 0 and not self.is_collecting(*self.object_at(index)):
             flags |= Qt.ItemIsUserCheckable
         return flags
 
@@ -348,7 +356,32 @@ class LinkGrabberTreeModel(PackageTreeModel):
             return Qt.Unchecked
         return Qt.Checked if checked == len(group.children) else Qt.PartiallyChecked
 
+    STATUS_COLUMN = 3
+
+    def advance_spinner(self) -> None:
+        """Next frame of the activity indicator (called by a timer while crawlers work)."""
+        from .spinner import FRAMES
+
+        self.spinner_frame = (self.spinner_frame + 1) % FRAMES
+        for row, group in enumerate(self.groups):
+            if group.name in self.collecting:
+                index = self.index(row, self.STATUS_COLUMN)
+                self.dataChanged.emit(index, index, [Qt.DecorationRole])
+
     def data(self, index: QModelIndex, role=Qt.DisplayRole):
+        if role == Qt.DecorationRole and index.isValid() and index.column() == self.STATUS_COLUMN:
+            kind, obj = self.object_at(index)
+            if kind == "group" and obj.name in self.collecting:
+                from .spinner import spinner_frames
+
+                return spinner_frames()[self.spinner_frame]
+            return None
+        if role in (Qt.CheckStateRole, Qt.ForegroundRole) and index.isValid() and self.collecting:
+            kind, obj = self.object_at(index)
+            if self.is_collecting(kind, obj):
+                if role == Qt.ForegroundRole:
+                    return QGuiApplication.palette().color(QPalette.Disabled, QPalette.Text)
+                return Qt.Unchecked if index.column() == 0 else None
         if role == Qt.CheckStateRole and index.isValid() and index.column() == 0:
             kind, obj = self.object_at(index)
             if kind == "group":
@@ -361,6 +394,8 @@ class LinkGrabberTreeModel(PackageTreeModel):
             return super().setData(index, value, role)
         checked = Qt.CheckState(value) != Qt.Unchecked
         kind, obj = self.object_at(index)
+        if self.is_collecting(kind, obj):
+            return False
         last_col = len(self.HEADERS) - 1
         if kind == "group":
             for child in obj.children:
@@ -374,6 +409,7 @@ class LinkGrabberTreeModel(PackageTreeModel):
         return True
 
     def build_groups(self) -> List[Group]:
+        self.collecting = self.grabber.collecting_groups()
         groups: dict = {}
         for c in list(self.grabber.links):
             name = c.group_name

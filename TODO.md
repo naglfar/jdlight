@@ -170,6 +170,11 @@ user directory takes precedence.
       turboimagehost.com images verified live via FlareSolverr (thread with 78 images; the
       image pages are behind Cloudflare). Albums are ported but not verified live yet.
 - [ ] Port `ImxToGallery` (`imx.to/g/<id>`) and `VipergirlsTo` (`/secure/<hex>` links).
+- [x] Visible collecting: pages a crawler works on show up at once as "Collecting" rows in
+      their package (unticked and greyed out until it is complete, not added before, with an
+      animated activity indicator in the status column), a progress bar ("Collecting links:
+      23 / 78 pages") with a Stop button; up to 8 crawlers in parallel, at most 4 per crawler plugin (`MAX_CONCURRENT_CRAWLS`).
+- [ ] Show the real host instead of "DirectHTTP" for direct links found by crawlers.
 - [x] Subfolder per package (setting, default on).
 - [x] Existing files and duplicates: links already in the download list are marked and unticked
       in the Add links dialog (by link ID, so thumbnail and image page URLs match); setting

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: jdlite VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-11 07:35+0100\n"
+"POT-Creation-Date: 2026-12-13 15:18+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -53,7 +53,7 @@ msgstr ""
 msgid "Failed"
 msgstr ""
 
-#: jdlite/core/controller.py:37 jdlite/core/linkgrabber.py:45
+#: jdlite/core/controller.py:37 jdlite/core/linkgrabber.py:47
 msgid "Offline"
 msgstr ""
 
@@ -101,19 +101,19 @@ msgstr ""
 msgid "Plugin did not start a download"
 msgstr ""
 
-#: jdlite/core/controller.py:368 jdlite/core/linkgrabber.py:170
-#: jdlite/core/linkgrabber.py:209
+#: jdlite/core/controller.py:368 jdlite/core/linkgrabber.py:235
+#: jdlite/core/linkgrabber.py:285
 #, python-brace-format
 msgid "Network error: {error}"
 msgstr ""
 
-#: jdlite/core/controller.py:371 jdlite/core/linkgrabber.py:212
+#: jdlite/core/controller.py:371 jdlite/core/linkgrabber.py:288
 #, python-brace-format
 msgid "Plugin error: {error}"
 msgstr ""
 
 #: jdlite/core/controller.py:399 jdlite/core/controller.py:429
-#: jdlite/core/linkgrabber.py:245 jdlite/core/linkgrabber.py:253
+#: jdlite/core/linkgrabber.py:325 jdlite/core/linkgrabber.py:333
 msgid "The name must not be empty."
 msgstr ""
 
@@ -167,27 +167,31 @@ msgstr ""
 msgid "Range request answered with {code}"
 msgstr ""
 
-#: jdlite/core/linkgrabber.py:42
-msgid "Not checked"
-msgstr ""
-
 #: jdlite/core/linkgrabber.py:43
-msgid "Checking"
+msgid "Collecting"
 msgstr ""
 
 #: jdlite/core/linkgrabber.py:44
-msgid "Online"
+msgid "Not checked"
+msgstr ""
+
+#: jdlite/core/linkgrabber.py:45
+msgid "Checking"
 msgstr ""
 
 #: jdlite/core/linkgrabber.py:46
+msgid "Online"
+msgstr ""
+
+#: jdlite/core/linkgrabber.py:48
 msgid "Unknown"
 msgstr ""
 
-#: jdlite/core/linkgrabber.py:47
+#: jdlite/core/linkgrabber.py:49
 msgid "Unsupported"
 msgstr ""
 
-#: jdlite/core/linkgrabber.py:173
+#: jdlite/core/linkgrabber.py:239
 #, python-brace-format
 msgid "Crawler error: {error}"
 msgstr ""
@@ -204,120 +208,128 @@ msgstr ""
 msgid "Find links"
 msgstr ""
 
-#: jdlite/gui/add_links.py:62 jdlite/gui/add_links.py:202
-#: jdlite/gui/add_links.py:230 jdlite/gui/main_window.py:64
+#: jdlite/gui/add_links.py:62 jdlite/gui/add_links.py:229
+#: jdlite/gui/add_links.py:257 jdlite/gui/main_window.py:64
 #: jdlite/gui/main_window.py:335 jdlite/gui/main_window.py:361
 msgid "Rename"
 msgstr ""
 
-#: jdlite/gui/add_links.py:67 jdlite/gui/add_links.py:209
+#: jdlite/gui/add_links.py:67 jdlite/gui/add_links.py:236
 #: jdlite/gui/main_window.py:65 jdlite/gui/main_window.py:139
 #: jdlite/gui/main_window.py:294
 msgid "Remove"
 msgstr ""
 
-#: jdlite/gui/add_links.py:77
+#: jdlite/gui/add_links.py:80
+msgid "Stop"
+msgstr ""
+
+#: jdlite/gui/add_links.py:81
+msgid "Stop collecting links; links found so far are kept"
+msgstr ""
+
+#: jdlite/gui/add_links.py:88
 msgid "Check links"
 msgstr ""
 
-#: jdlite/gui/add_links.py:78
+#: jdlite/gui/add_links.py:89
 msgid "Check all links that have not been checked yet"
 msgstr ""
 
-#: jdlite/gui/add_links.py:85
+#: jdlite/gui/add_links.py:96
 msgid "Check links automatically"
 msgstr ""
 
-#: jdlite/gui/add_links.py:86
+#: jdlite/gui/add_links.py:97
 msgid "Check new links online as soon as they are added to this list"
 msgstr ""
 
-#: jdlite/gui/add_links.py:90
+#: jdlite/gui/add_links.py:101
 msgid "Add unchecked links"
 msgstr ""
 
-#: jdlite/gui/add_links.py:91
+#: jdlite/gui/add_links.py:102
 msgid "Also add links whose online check has not finished; they are checked when their download starts"
 msgstr ""
 
-#: jdlite/gui/add_links.py:101 jdlite/gui/add_links.py:143
+#: jdlite/gui/add_links.py:112 jdlite/gui/add_links.py:154
 msgid "Save to"
 msgstr ""
 
-#: jdlite/gui/add_links.py:108
+#: jdlite/gui/add_links.py:119
 msgid "Start right away"
 msgstr ""
 
-#: jdlite/gui/add_links.py:111
+#: jdlite/gui/add_links.py:122
 msgid "Cancel"
 msgstr ""
 
-#: jdlite/gui/add_links.py:114 jdlite/gui/add_links.py:191
+#: jdlite/gui/add_links.py:125 jdlite/gui/add_links.py:198
 msgid "Add"
 msgstr ""
 
-#: jdlite/gui/add_links.py:134
+#: jdlite/gui/add_links.py:145
 msgid "No supported links found."
 msgstr ""
 
-#: jdlite/gui/add_links.py:172
-#, python-brace-format
-msgid "Collecting links from {n} page…"
-msgid_plural "Collecting links from {n} pages…"
-msgstr[0] ""
-msgstr[1] ""
-
-#: jdlite/gui/add_links.py:174
-#, python-brace-format
-msgid "Checking {n} link…"
-msgid_plural "Checking {n} links…"
-msgstr[0] ""
-msgstr[1] ""
-
-#: jdlite/gui/add_links.py:178
+#: jdlite/gui/add_links.py:185
 #, python-brace-format
 msgid "{n} link"
 msgid_plural "{n} links"
 msgstr[0] ""
 msgstr[1] ""
 
-#: jdlite/gui/add_links.py:180
+#: jdlite/gui/add_links.py:187
 #, python-brace-format
 msgid "{n} offline or unsupported"
 msgid_plural "{n} offline or unsupported"
 msgstr[0] ""
 msgstr[1] ""
 
-#: jdlite/gui/add_links.py:183 jdlite/gui/models.py:29
+#: jdlite/gui/add_links.py:190 jdlite/gui/models.py:30
 #, python-brace-format
 msgid "{n} not checked"
 msgid_plural "{n} not checked"
 msgstr[0] ""
 msgstr[1] ""
 
-#: jdlite/gui/add_links.py:185
+#: jdlite/gui/add_links.py:192
 #, python-brace-format
 msgid "{n} already in downloads (not ticked)"
 msgid_plural "{n} already in downloads (not ticked)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: jdlite/gui/add_links.py:191
+#: jdlite/gui/add_links.py:198
 #, python-brace-format
 msgid "Add {n} file"
 msgid_plural "Add {n} files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: jdlite/gui/add_links.py:204
+#: jdlite/gui/add_links.py:205
+#, python-brace-format
+msgid "Collecting links: {done} / {total} page"
+msgid_plural "Collecting links: {done} / {total} pages"
+msgstr[0] ""
+msgstr[1] ""
+
+#: jdlite/gui/add_links.py:209
+#, python-brace-format
+msgid "Checking links: {done} / {total}"
+msgid_plural "Checking links: {done} / {total}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: jdlite/gui/add_links.py:231
 msgid "Check"
 msgstr ""
 
-#: jdlite/gui/add_links.py:204
+#: jdlite/gui/add_links.py:231
 msgid "Check again"
 msgstr ""
 
-#: jdlite/gui/add_links.py:206 jdlite/gui/main_window.py:337
+#: jdlite/gui/add_links.py:233 jdlite/gui/main_window.py:337
 msgid "Copy URL"
 msgstr ""
 
@@ -536,91 +548,98 @@ msgstr ""
 msgid "Shutting down …"
 msgstr ""
 
-#: jdlite/gui/models.py:30
+#: jdlite/gui/models.py:29
+#, python-brace-format
+msgid "{n} page being collected"
+msgid_plural "{n} pages being collected"
+msgstr[0] ""
+msgstr[1] ""
+
+#: jdlite/gui/models.py:31
 #, python-brace-format
 msgid "{n} checking"
 msgid_plural "{n} checking"
 msgstr[0] ""
 msgstr[1] ""
 
-#: jdlite/gui/models.py:31
+#: jdlite/gui/models.py:32
 #, python-brace-format
 msgid "{n} online"
 msgid_plural "{n} online"
 msgstr[0] ""
 msgstr[1] ""
 
-#: jdlite/gui/models.py:32
+#: jdlite/gui/models.py:33
 #, python-brace-format
 msgid "{n} offline"
 msgid_plural "{n} offline"
 msgstr[0] ""
 msgstr[1] ""
 
-#: jdlite/gui/models.py:33
+#: jdlite/gui/models.py:34
 #, python-brace-format
 msgid "{n} unknown"
 msgid_plural "{n} unknown"
 msgstr[0] ""
 msgstr[1] ""
 
-#: jdlite/gui/models.py:34
+#: jdlite/gui/models.py:35
 #, python-brace-format
 msgid "{n} unsupported"
 msgid_plural "{n} unsupported"
 msgstr[0] ""
 msgstr[1] ""
 
-#: jdlite/gui/models.py:193
+#: jdlite/gui/models.py:194
 msgid "Progress"
 msgstr ""
 
-#: jdlite/gui/models.py:193
+#: jdlite/gui/models.py:194
 msgid "Speed"
 msgstr ""
 
-#: jdlite/gui/models.py:193
+#: jdlite/gui/models.py:194
 msgid "ETA"
 msgstr ""
 
-#: jdlite/gui/models.py:193 jdlite/gui/models.py:331
+#: jdlite/gui/models.py:194 jdlite/gui/models.py:332
 msgid "Name"
 msgstr ""
 
-#: jdlite/gui/models.py:193 jdlite/gui/models.py:331
+#: jdlite/gui/models.py:194 jdlite/gui/models.py:332
 msgid "Host"
 msgstr ""
 
-#: jdlite/gui/models.py:193 jdlite/gui/models.py:331
+#: jdlite/gui/models.py:194 jdlite/gui/models.py:332
 msgid "Size"
 msgstr ""
 
-#: jdlite/gui/models.py:193 jdlite/gui/models.py:331
+#: jdlite/gui/models.py:194 jdlite/gui/models.py:332
 msgid "Status"
 msgstr ""
 
-#: jdlite/gui/models.py:288
+#: jdlite/gui/models.py:289
 #, python-brace-format
 msgid "{finished}/{total} finished"
 msgstr ""
 
-#: jdlite/gui/models.py:290
+#: jdlite/gui/models.py:291
 #, python-brace-format
 msgid "Downloading ({n})"
 msgstr ""
 
-#: jdlite/gui/models.py:292
+#: jdlite/gui/models.py:293
 #, python-brace-format
 msgid "{n} failed"
 msgid_plural "{n} failed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: jdlite/gui/models.py:331
+#: jdlite/gui/models.py:332
 msgid "URL"
 msgstr ""
 
-#: jdlite/gui/models.py:412
+#: jdlite/gui/models.py:413
 #, python-brace-format
 msgid "{n} already in downloads"
 msgid_plural "{n} already in downloads"

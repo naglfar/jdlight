@@ -9,10 +9,10 @@ from __future__ import annotations
 import os
 from typing import List
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QAction, QGuiApplication, QKeySequence
 from PySide6.QtWidgets import (QCheckBox, QDialog, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QMenu, QMessageBox,
-                               QPlainTextEdit, QPushButton, QVBoxLayout)
+                               QPlainTextEdit, QProgressBar, QPushButton, QVBoxLayout)
 
 from ..core.controller import DownloadController
 from ..core.linkgrabber import CheckState, CrawledLink, LinkGrabber
@@ -53,6 +53,12 @@ class AddLinksDialog(QDialog):
 
         # --- found links --------------------------------------------------
         self.model = LinkGrabberTreeModel(grabber)
+        # animates the activity indicator of packages that are still being collected
+        from .spinner import FRAME_MS
+
+        self.spinner_timer = QTimer(self)
+        self.spinner_timer.setInterval(FRAME_MS)
+        self.spinner_timer.timeout.connect(self.model.advance_spinner)
         self.view = make_tree(self.model)
         for col, width in enumerate((380, 110, 90, 150)):
             self.view.setColumnWidth(col, width)
@@ -71,6 +77,17 @@ class AddLinksDialog(QDialog):
         self.view.addAction(remove)
         layout.addWidget(self.view, 1)
         status_row = QHBoxLayout()
+        # crawlers and link checks: what is going on and how far it is
+        self.progress = QProgressBar()
+        self.progress.setTextVisible(True)
+        self.progress.setMinimumWidth(260)
+        self.progress.setVisible(False)
+        status_row.addWidget(self.progress)
+        self.stop_button = QPushButton(_("Stop"))
+        self.stop_button.setToolTip(_("Stop collecting links; links found so far are kept"))
+        self.stop_button.clicked.connect(self.grabber.stop_collecting)
+        self.stop_button.setVisible(False)
+        status_row.addWidget(self.stop_button)
         self.status = QLabel()
         self.status.setStyleSheet("color: palette(placeholder-text);")
         status_row.addWidget(self.status, 1)
@@ -163,16 +180,12 @@ class AddLinksDialog(QDialog):
     # ---- list ------------------------------------------------------------
     def refresh(self) -> None:
         self.model.refresh()
-        links = list(self.grabber.links)
+        links = [c for c in self.grabber.links if c.state != CheckState.COLLECTING]
         pending = sum(1 for c in links if c.state == CheckState.PENDING)
         unchecked = sum(1 for c in links if c.state == CheckState.UNCHECKED)
+        self._show_progress(pending)
         parts = []
-        if self.grabber.crawling:
-            n = self.grabber.crawling
-            parts.append(ngettext("Collecting links from {n} page…", "Collecting links from {n} pages…", n).format(n=n))
-        if pending:
-            parts.append(ngettext("Checking {n} link…", "Checking {n} links…", pending).format(n=pending))
-        if not parts and links:
+        if links:
             offline = sum(1 for c in links if c.state in (CheckState.OFFLINE, CheckState.UNSUPPORTED))
             dupes = sum(1 for c in links if c.duplicate)
             summary = [ngettext("{n} link", "{n} links", len(links)).format(n=len(links))]
@@ -190,6 +203,31 @@ class AddLinksDialog(QDialog):
         count = len(self._addable())
         self.add_button.setText(ngettext("Add {n} file", "Add {n} files", count).format(n=count) if count else _("Add"))
         self.add_button.setEnabled(count > 0)
+
+    def _show_progress(self, pending: int) -> None:
+        crawl, check = self.grabber.crawl_progress, self.grabber.check_progress
+        if self.grabber.crawling:
+            total, done = max(crawl.total, 1), crawl.done
+            text = ngettext("Collecting links: {done} / {total} page", "Collecting links: {done} / {total} pages",
+                            total).format(done=done, total=total)
+        elif pending:
+            total, done = max(check.total, pending), check.done
+            text = ngettext("Checking links: {done} / {total}", "Checking links: {done} / {total}",
+                            total).format(done=min(done, total), total=total)
+        else:
+            self.spinner_timer.stop()
+            self.progress.setVisible(False)
+            self.stop_button.setVisible(False)
+            return
+        if not self.grabber.crawling:
+            self.spinner_timer.stop()
+        elif not self.spinner_timer.isActive():
+            self.spinner_timer.start()
+        self.progress.setRange(0, total)
+        self.progress.setValue(min(done, total))
+        self.progress.setFormat(text.replace("%", "%%"))
+        self.progress.setVisible(True)
+        self.stop_button.setVisible(self.grabber.crawling > 0)
 
     def _selected(self) -> List[CrawledLink]:
         return selected_objects(self.view, self.model)
