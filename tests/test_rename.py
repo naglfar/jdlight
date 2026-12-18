@@ -132,3 +132,37 @@ def test_model_set_data_calls_rename_handler():
     assert calls == [("group", "Film 2026")]
     grabber.shutdown()
     del app
+
+
+@pytest.mark.parametrize("row", ["group", "item"])
+def test_refresh_keeps_the_text_in_an_open_editor(row):
+    """The periodic refresh must not put the old name back into the editor while the user types."""
+    from PySide6.QtWidgets import QApplication, QLineEdit
+
+    from jdlite.gui.models import LinkGrabberTreeModel
+    from jdlite.gui.widgets import make_tree
+
+    app = QApplication.instance() or QApplication([])
+    grabber = LinkGrabber(PluginRegistry())
+    link = DownloadLink(None, "http://h/film.part1.rar")
+    grabber.links.append(CrawledLink(link, None, CheckState.ONLINE))
+    model = LinkGrabberTreeModel(grabber)
+    model.rename_handler = lambda kind, obj, name: None
+    view = make_tree(model)
+    model.refresh()
+    view.expandAll()
+    view.show()
+    index = view.model().index(0, 0)
+    if row == "item":
+        index = view.model().index(0, 0, index)
+    view.setCurrentIndex(index)
+    view.edit(index)
+    app.processEvents()
+    editor = view.findChild(QLineEdit)
+    assert editor is not None and editor.text() == ("film" if row == "group" else "film.part1.rar")
+    editor.setText("New name")
+    model.refresh()  # what the GUI timer does every second
+    app.processEvents()
+    assert editor.text() == "New name"
+    view.close()
+    grabber.shutdown()

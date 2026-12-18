@@ -20,6 +20,14 @@ class RowDelegate(QStyledItemDelegate):
             size.setHeight(size.height() + ROW_PADDING)
         return size
 
+    def setEditorData(self, editor, index):
+        # Qt calls this again on every dataChanged of the row; the lists refresh every second,
+        # which would put the old name back while the user is typing. Fill the editor only once.
+        if editor.property("jdlite_filled"):
+            return
+        editor.setProperty("jdlite_filled", True)
+        super().setEditorData(editor, index)
+
 
 class ProgressDelegate(RowDelegate):
     def paint(self, painter, option, index):
