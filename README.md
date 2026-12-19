@@ -14,6 +14,12 @@ crawled appear at once as placeholder rows (their package greyed out with an act
 indicator), with a progress bar and a Stop button. Links that are in the download list already are marked and unticked. If a target file exists, the download is
 skipped (same size), saved under a new name or overwrites it (setting).
 
+Several downloads run at the same time (setting, default 3). Free slots are shared fairly
+between hosts: a long list from one host does not hold up the downloads of other hosts.
+The limit per host is the lower of the hoster's own limit (many free hosters allow only one
+download) and the setting *Downloads per host*; direct links count per site
+(`s8d10.turboimg.net` and `s7d3.turboimg.net` are one host).
+
 ![Add links](docs/add-links.png)
 
 ## Development

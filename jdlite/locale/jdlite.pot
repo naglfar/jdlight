@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: jdlite VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-13 15:18+0100\n"
+"POT-Creation-Date: 2026-12-19 13:47+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -21,134 +21,134 @@ msgstr ""
 msgid "No supported links."
 msgstr ""
 
-#: jdlite/core/controller.py:29
+#: jdlite/core/controller.py:50
 msgid "Queued"
 msgstr ""
 
-#: jdlite/core/controller.py:30
+#: jdlite/core/controller.py:51
 msgid "Running"
 msgstr ""
 
-#: jdlite/core/controller.py:31 jdlite/core/controller.py:49
+#: jdlite/core/controller.py:52 jdlite/core/controller.py:70
 msgid "Waiting"
 msgstr ""
 
-#: jdlite/core/controller.py:32
+#: jdlite/core/controller.py:53
 msgid "Captcha"
 msgstr ""
 
-#: jdlite/core/controller.py:33
+#: jdlite/core/controller.py:54
 msgid "Downloading"
 msgstr ""
 
-#: jdlite/core/controller.py:34
+#: jdlite/core/controller.py:55
 msgid "Retry"
 msgstr ""
 
-#: jdlite/core/controller.py:35 jdlite/core/controller.py:51
+#: jdlite/core/controller.py:56 jdlite/core/controller.py:72
 msgid "Finished"
 msgstr ""
 
-#: jdlite/core/controller.py:36 jdlite/core/controller.py:52
+#: jdlite/core/controller.py:57 jdlite/core/controller.py:73
 msgid "Failed"
 msgstr ""
 
-#: jdlite/core/controller.py:37 jdlite/core/linkgrabber.py:47
+#: jdlite/core/controller.py:58 jdlite/core/linkgrabber.py:47
 msgid "Offline"
 msgstr ""
 
-#: jdlite/core/controller.py:38
+#: jdlite/core/controller.py:59
 msgid "Stopped"
 msgstr ""
 
-#: jdlite/core/controller.py:39
+#: jdlite/core/controller.py:60
 msgid "Disabled"
 msgstr ""
 
-#: jdlite/core/controller.py:48
+#: jdlite/core/controller.py:69
 msgid "All"
 msgstr ""
 
-#: jdlite/core/controller.py:50
+#: jdlite/core/controller.py:71
 msgid "Active"
 msgstr ""
 
-#: jdlite/core/controller.py:95
+#: jdlite/core/controller.py:116
 msgid "File already exists"
 msgstr ""
 
-#: jdlite/core/controller.py:198
+#: jdlite/core/controller.py:221
 msgid "Already downloaded"
 msgstr ""
 
-#: jdlite/core/controller.py:198
+#: jdlite/core/controller.py:221
 msgid "Already in downloads"
 msgstr ""
 
-#: jdlite/core/controller.py:292
+#: jdlite/core/controller.py:318
 msgid "No plugin"
 msgstr ""
 
-#: jdlite/core/controller.py:299
+#: jdlite/core/controller.py:338
 msgid "Starting"
 msgstr ""
 
-#: jdlite/core/controller.py:323
+#: jdlite/core/controller.py:377
 msgid "Solve captcha"
 msgstr ""
 
-#: jdlite/core/controller.py:351
+#: jdlite/core/controller.py:405
 msgid "Plugin did not start a download"
 msgstr ""
 
-#: jdlite/core/controller.py:368 jdlite/core/linkgrabber.py:235
-#: jdlite/core/linkgrabber.py:285
+#: jdlite/core/controller.py:422 jdlite/core/linkgrabber.py:237
+#: jdlite/core/linkgrabber.py:287
 #, python-brace-format
 msgid "Network error: {error}"
 msgstr ""
 
-#: jdlite/core/controller.py:371 jdlite/core/linkgrabber.py:288
+#: jdlite/core/controller.py:425 jdlite/core/linkgrabber.py:290
 #, python-brace-format
 msgid "Plugin error: {error}"
 msgstr ""
 
-#: jdlite/core/controller.py:399 jdlite/core/controller.py:429
-#: jdlite/core/linkgrabber.py:325 jdlite/core/linkgrabber.py:333
+#: jdlite/core/controller.py:453 jdlite/core/controller.py:483
+#: jdlite/core/linkgrabber.py:327 jdlite/core/linkgrabber.py:335
 msgid "The name must not be empty."
 msgstr ""
 
-#: jdlite/core/controller.py:402
+#: jdlite/core/controller.py:456
 msgid "Stop the download before renaming it."
 msgstr ""
 
-#: jdlite/core/controller.py:408
+#: jdlite/core/controller.py:462
 #, python-brace-format
 msgid "A file named \"{name}\" already exists."
 msgstr ""
 
-#: jdlite/core/controller.py:417
+#: jdlite/core/controller.py:471
 #, python-brace-format
 msgid "A partial download named \"{name}\" already exists."
 msgstr ""
 
-#: jdlite/core/controller.py:433
+#: jdlite/core/controller.py:487
 msgid "Stop the downloads of this package before renaming it."
 msgstr ""
 
-#: jdlite/core/controller.py:441
+#: jdlite/core/controller.py:495
 #, python-brace-format
 msgid "The folder \"{folder}\" already exists."
 msgstr ""
 
-#: jdlite/core/controller.py:471
+#: jdlite/core/controller.py:525
 msgid "File not found"
 msgstr ""
 
-#: jdlite/core/controller.py:478
+#: jdlite/core/controller.py:532
 msgid "Captcha wrong/skipped"
 msgstr ""
 
-#: jdlite/core/controller.py:480
+#: jdlite/core/controller.py:534
 msgid "Premium account required"
 msgstr ""
 
@@ -191,7 +191,7 @@ msgstr ""
 msgid "Unsupported"
 msgstr ""
 
-#: jdlite/core/linkgrabber.py:239
+#: jdlite/core/linkgrabber.py:241
 #, python-brace-format
 msgid "Crawler error: {error}"
 msgstr ""
@@ -208,128 +208,128 @@ msgstr ""
 msgid "Find links"
 msgstr ""
 
-#: jdlite/gui/add_links.py:62 jdlite/gui/add_links.py:229
-#: jdlite/gui/add_links.py:257 jdlite/gui/main_window.py:64
+#: jdlite/gui/add_links.py:68 jdlite/gui/add_links.py:240
+#: jdlite/gui/add_links.py:268 jdlite/gui/main_window.py:64
 #: jdlite/gui/main_window.py:335 jdlite/gui/main_window.py:361
 msgid "Rename"
 msgstr ""
 
-#: jdlite/gui/add_links.py:67 jdlite/gui/add_links.py:236
+#: jdlite/gui/add_links.py:73 jdlite/gui/add_links.py:247
 #: jdlite/gui/main_window.py:65 jdlite/gui/main_window.py:139
 #: jdlite/gui/main_window.py:294
 msgid "Remove"
 msgstr ""
 
-#: jdlite/gui/add_links.py:80
+#: jdlite/gui/add_links.py:86
 msgid "Stop"
 msgstr ""
 
-#: jdlite/gui/add_links.py:81
+#: jdlite/gui/add_links.py:87
 msgid "Stop collecting links; links found so far are kept"
 msgstr ""
 
-#: jdlite/gui/add_links.py:88
+#: jdlite/gui/add_links.py:94
 msgid "Check links"
 msgstr ""
 
-#: jdlite/gui/add_links.py:89
+#: jdlite/gui/add_links.py:95
 msgid "Check all links that have not been checked yet"
 msgstr ""
 
-#: jdlite/gui/add_links.py:96
+#: jdlite/gui/add_links.py:102
 msgid "Check links automatically"
 msgstr ""
 
-#: jdlite/gui/add_links.py:97
+#: jdlite/gui/add_links.py:103
 msgid "Check new links online as soon as they are added to this list"
 msgstr ""
 
-#: jdlite/gui/add_links.py:101
+#: jdlite/gui/add_links.py:107
 msgid "Add unchecked links"
 msgstr ""
 
-#: jdlite/gui/add_links.py:102
+#: jdlite/gui/add_links.py:108
 msgid "Also add links whose online check has not finished; they are checked when their download starts"
 msgstr ""
 
-#: jdlite/gui/add_links.py:112 jdlite/gui/add_links.py:154
+#: jdlite/gui/add_links.py:118 jdlite/gui/add_links.py:160
 msgid "Save to"
 msgstr ""
 
-#: jdlite/gui/add_links.py:119
+#: jdlite/gui/add_links.py:125
 msgid "Start right away"
 msgstr ""
 
-#: jdlite/gui/add_links.py:122
+#: jdlite/gui/add_links.py:128
 msgid "Cancel"
 msgstr ""
 
-#: jdlite/gui/add_links.py:125 jdlite/gui/add_links.py:198
+#: jdlite/gui/add_links.py:131 jdlite/gui/add_links.py:204
 msgid "Add"
 msgstr ""
 
-#: jdlite/gui/add_links.py:145
+#: jdlite/gui/add_links.py:151
 msgid "No supported links found."
 msgstr ""
 
-#: jdlite/gui/add_links.py:185
+#: jdlite/gui/add_links.py:191
 #, python-brace-format
 msgid "{n} link"
 msgid_plural "{n} links"
 msgstr[0] ""
 msgstr[1] ""
 
-#: jdlite/gui/add_links.py:187
+#: jdlite/gui/add_links.py:193
 #, python-brace-format
 msgid "{n} offline or unsupported"
 msgid_plural "{n} offline or unsupported"
 msgstr[0] ""
 msgstr[1] ""
 
-#: jdlite/gui/add_links.py:190 jdlite/gui/models.py:30
+#: jdlite/gui/add_links.py:196 jdlite/gui/models.py:30
 #, python-brace-format
 msgid "{n} not checked"
 msgid_plural "{n} not checked"
 msgstr[0] ""
 msgstr[1] ""
 
-#: jdlite/gui/add_links.py:192
+#: jdlite/gui/add_links.py:198
 #, python-brace-format
 msgid "{n} already in downloads (not ticked)"
 msgid_plural "{n} already in downloads (not ticked)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: jdlite/gui/add_links.py:198
+#: jdlite/gui/add_links.py:204
 #, python-brace-format
 msgid "Add {n} file"
 msgid_plural "Add {n} files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: jdlite/gui/add_links.py:205
+#: jdlite/gui/add_links.py:211
 #, python-brace-format
 msgid "Collecting links: {done} / {total} page"
 msgid_plural "Collecting links: {done} / {total} pages"
 msgstr[0] ""
 msgstr[1] ""
 
-#: jdlite/gui/add_links.py:209
+#: jdlite/gui/add_links.py:215
 #, python-brace-format
 msgid "Checking links: {done} / {total}"
 msgid_plural "Checking links: {done} / {total}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: jdlite/gui/add_links.py:231
+#: jdlite/gui/add_links.py:242
 msgid "Check"
 msgstr ""
 
-#: jdlite/gui/add_links.py:231
+#: jdlite/gui/add_links.py:242
 msgid "Check again"
 msgstr ""
 
-#: jdlite/gui/add_links.py:233 jdlite/gui/main_window.py:337
+#: jdlite/gui/add_links.py:244 jdlite/gui/main_window.py:337
 msgid "Copy URL"
 msgstr ""
 
@@ -360,7 +360,7 @@ msgstr ""
 msgid "Image {n}"
 msgstr ""
 
-#: jdlite/gui/main_window.py:33 jdlite/gui/settings_dialog.py:41
+#: jdlite/gui/main_window.py:33 jdlite/gui/settings_dialog.py:46
 msgid "unlimited"
 msgstr ""
 
@@ -520,7 +520,7 @@ msgid "Remove…"
 msgstr ""
 
 #: jdlite/gui/main_window.py:381 jdlite/gui/main_window.py:392
-#: jdlite/gui/settings_dialog.py:42
+#: jdlite/gui/settings_dialog.py:47
 msgid "Speed limit"
 msgstr ""
 
@@ -639,7 +639,7 @@ msgstr[1] ""
 msgid "URL"
 msgstr ""
 
-#: jdlite/gui/models.py:413
+#: jdlite/gui/models.py:448
 #, python-brace-format
 msgid "{n} already in downloads"
 msgid_plural "{n} already in downloads"
@@ -658,12 +658,12 @@ msgstr ""
 msgid "Overwrite the existing file"
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:26 jdlite/gui/settings_dialog.py:149
-#: jdlite/gui/settings_dialog.py:154 jdlite/gui/settings_dialog.py:158
+#: jdlite/gui/settings_dialog.py:26 jdlite/gui/settings_dialog.py:154
+#: jdlite/gui/settings_dialog.py:159 jdlite/gui/settings_dialog.py:163
 msgid "Settings"
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:35 jdlite/gui/settings_dialog.py:121
+#: jdlite/gui/settings_dialog.py:35 jdlite/gui/settings_dialog.py:126
 msgid "Download folder"
 msgstr ""
 
@@ -672,125 +672,137 @@ msgid "Parallel downloads"
 msgstr ""
 
 #: jdlite/gui/settings_dialog.py:39
+msgid "as the hoster allows"
+msgstr ""
+
+#: jdlite/gui/settings_dialog.py:40
+msgid "Downloads from the same host at the same time. Many free hosters allow only one; their own limit always applies."
+msgstr ""
+
+#: jdlite/gui/settings_dialog.py:42
+msgid "Downloads per host"
+msgstr ""
+
+#: jdlite/gui/settings_dialog.py:44
 msgid "Connections per download"
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:43
+#: jdlite/gui/settings_dialog.py:48
 msgid "Start downloads after adding"
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:46
+#: jdlite/gui/settings_dialog.py:51
 msgid "Create a subfolder per package"
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:53
+#: jdlite/gui/settings_dialog.py:58
 msgid "If the file exists"
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:54
+#: jdlite/gui/settings_dialog.py:59
 msgid "Monitor clipboard"
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:58
+#: jdlite/gui/settings_dialog.py:63
 msgid "System default"
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:70
+#: jdlite/gui/settings_dialog.py:75
 msgid "Takes effect after a restart"
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:71
+#: jdlite/gui/settings_dialog.py:76
 msgid "Language"
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:73
+#: jdlite/gui/settings_dialog.py:78
 msgid "Proxy"
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:76
+#: jdlite/gui/settings_dialog.py:81
 msgid "direct connection, e.g. http://127.0.0.1:8080 or socks5h://host:1080"
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:77
+#: jdlite/gui/settings_dialog.py:82
 msgid "Proxy URL"
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:79
+#: jdlite/gui/settings_dialog.py:84
 msgid "all hosts, e.g. katfile.*, rapidshare.io"
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:80
+#: jdlite/gui/settings_dialog.py:85
 msgid "Comma separated host patterns that use the proxy. Subdomains are included. Empty = all hosts."
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:82
+#: jdlite/gui/settings_dialog.py:87
 msgid "Only for hosts"
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:85
+#: jdlite/gui/settings_dialog.py:90
 #, python-brace-format
 msgid "none, e.g. {path}"
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:86
+#: jdlite/gui/settings_dialog.py:91
 msgid "CA certificate of a TLS-intercepting proxy (mitmproxy). Only used for connections through the proxy."
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:92 jdlite/gui/settings_dialog.py:127
+#: jdlite/gui/settings_dialog.py:97 jdlite/gui/settings_dialog.py:132
 msgid "CA certificate"
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:93
+#: jdlite/gui/settings_dialog.py:98
 msgid "Verify TLS certificates"
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:102
+#: jdlite/gui/settings_dialog.py:107
 #, python-brace-format
 msgid "off, e.g. {url}"
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:103
+#: jdlite/gui/settings_dialog.py:108
 msgid "When a site answers with a Cloudflare or DDoS-Guard challenge, jdlite asks FlareSolverr to solve it and reuses the clearance cookies."
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:105
+#: jdlite/gui/settings_dialog.py:110
 msgid "Test"
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:109
+#: jdlite/gui/settings_dialog.py:114
 msgid "FlareSolverr URL"
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:111
+#: jdlite/gui/settings_dialog.py:116
 msgid "Max. solve time"
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:128
+#: jdlite/gui/settings_dialog.py:133
 msgid "Certificates"
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:128
+#: jdlite/gui/settings_dialog.py:133
 msgid "All files"
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:137
+#: jdlite/gui/settings_dialog.py:142
 msgid "Enter the FlareSolverr URL first."
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:144
+#: jdlite/gui/settings_dialog.py:149
 #, python-brace-format
 msgid "FlareSolverr {version} is ready."
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:150
+#: jdlite/gui/settings_dialog.py:155
 msgid "Proxy URL must look like http://host:port or socks5h://host:port."
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:154
+#: jdlite/gui/settings_dialog.py:159
 msgid "FlareSolverr URL must look like http://host:8191/v1."
 msgstr ""
 
-#: jdlite/gui/settings_dialog.py:158
+#: jdlite/gui/settings_dialog.py:163
 msgid "CA certificate not found:"
 msgstr ""
 

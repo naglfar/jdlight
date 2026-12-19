@@ -10,6 +10,7 @@ import threading
 import time
 from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional
+from urllib.parse import urlparse
 
 import requests
 
@@ -23,6 +24,26 @@ from .downloader import IF_EXISTS_SKIP, HttpDownloader, SpeedLimiter, TransferPr
 from .settings import Settings
 
 log = logging.getLogger(__name__)
+
+#: second-level labels under a country TLD that belong to the suffix (example.co.uk)
+_SECOND_LEVEL = {"ac", "co", "com", "edu", "gov", "net", "or", "org"}
+
+
+def site_of(hostname: str) -> str:
+    """Domain a server belongs to: s8d10.turboimg.net -> turboimg.net, www.example.co.uk -> example.co.uk."""
+    labels = hostname.lower().rstrip(".").split(".")
+    if len(labels) <= 2 or all(label.isdigit() for label in labels):
+        return ".".join(labels)
+    keep = 3 if len(labels[-1]) == 2 and labels[-2] in _SECOND_LEVEL else 2
+    return ".".join(labels[-keep:])
+
+
+def download_host(item: "DownloadItem") -> str:
+    """Host whose limits a download counts against: the plugin's host, for direct links the site."""
+    link = item.link
+    if link.host == "DirectHTTP":
+        return site_of(urlparse(link.getPluginPatternMatcher()).hostname or "") or link.host
+    return link.host
 
 
 class State(enum.Enum):
@@ -128,6 +149,8 @@ class DownloadController:
         self._threads: Dict[int, threading.Thread] = {}
         #: cached dupe IDs of the items (see link_dupe_id)
         self._dupe_ids: Dict[int, str] = {}
+        #: getMaxSimultanFreeDownloadNum per plugin class (asked once, not on every scheduler pass)
+        self._plugin_limits: Dict[type, int] = {}
         self._scheduler = threading.Thread(target=self._schedule_loop, name="scheduler", daemon=True)
         self._scheduler.start()
 
@@ -277,12 +300,15 @@ class DownloadController:
                 return
             active = [it for it in self.items if it.state in ACTIVE_STATES]
             free_slots = self.settings.max_parallel - len(active)
+            if free_slots <= 0:
+                return
             per_host: Dict[str, int] = {}
             for it in active:
-                per_host[it.link.host] = per_host.get(it.link.host, 0) + 1
+                host = download_host(it)
+                per_host[host] = per_host.get(host, 0) + 1
+            # queued downloads with their plugin and host limit, in list order
+            candidates = []
             for it in self.items:
-                if free_slots <= 0:
-                    break
                 if it.state == State.RETRY and it.retry_at <= now:
                     it.state = State.QUEUED
                 if it.state != State.QUEUED:
@@ -291,10 +317,23 @@ class DownloadController:
                 if plugin_cls is None:
                     it.state, it.message = State.FAILED, N_("No plugin")
                     continue
-                limit = plugin_cls(PluginEnvironment()).getMaxSimultanFreeDownloadNum()
-                if 0 < limit <= per_host.get(it.link.host, 0):
-                    continue
-                per_host[it.link.host] = per_host.get(it.link.host, 0) + 1
+                candidates.append((it, plugin_cls, download_host(it), self._host_limit(plugin_cls)))
+            # fair across hosts: each free slot goes to the first download of the host with the
+            # fewest running downloads, so other hosts are not stuck behind a long list of one host
+            while free_slots > 0:
+                best = None
+                for pos, (it, plugin_cls, host, limit) in enumerate(candidates):
+                    running = per_host.get(host, 0)
+                    if limit > 0 and running >= limit:
+                        continue
+                    if best is None or running < per_host.get(candidates[best][2], 0):
+                        best = pos
+                        if running == 0:
+                            break
+                if best is None:
+                    break
+                it, plugin_cls, host, _limit = candidates.pop(best)
+                per_host[host] = per_host.get(host, 0) + 1
                 free_slots -= 1
                 it.state, it.message = State.RUNNING, N_("Starting")
                 it.abort = threading.Event()
@@ -302,6 +341,21 @@ class DownloadController:
                 self._threads[it.id] = t
                 t.start()
         self._changed()
+
+    def _host_limit(self, plugin_cls) -> int:
+        """Downloads per host at the same time (0 = no limit): the plugin's and the user's limit."""
+        limit = self._plugin_limits.get(plugin_cls)
+        if limit is None:
+            try:
+                limit = int(plugin_cls(PluginEnvironment()).getMaxSimultanFreeDownloadNum())
+            except Exception:  # pragma: no cover - a broken plugin must not stop the scheduler
+                log.exception("getMaxSimultanFreeDownloadNum of %s", plugin_cls.__name__)
+                limit = 1
+            self._plugin_limits[plugin_cls] = limit
+        user = self.settings.max_per_host
+        if limit > 0 and user > 0:
+            return min(limit, user)
+        return limit if limit > 0 else max(0, user)
 
     def _run_item(self, it: DownloadItem, plugin_cls) -> None:
         abort = it.abort

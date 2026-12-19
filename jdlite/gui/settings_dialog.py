@@ -35,6 +35,11 @@ class SettingsDialog(QDialog):
         form.addRow(_("Download folder"), dir_row)
         self.parallel = QSpinBox(minimum=1, maximum=20, value=settings.max_parallel)
         form.addRow(_("Parallel downloads"), self.parallel)
+        self.per_host = QSpinBox(minimum=0, maximum=20, value=settings.max_per_host)
+        self.per_host.setSpecialValueText(_("as the hoster allows"))
+        self.per_host.setToolTip(_("Downloads from the same host at the same time. Many free hosters allow "
+                                   "only one; their own limit always applies."))
+        form.addRow(_("Downloads per host"), self.per_host)
         self.chunks = QSpinBox(minimum=1, maximum=20, value=settings.chunks)
         form.addRow(_("Connections per download"), self.chunks)
         self.limit = QSpinBox(minimum=0, maximum=10_000_000, value=settings.speed_limit_kib, suffix=" KiB/s")
@@ -163,6 +168,7 @@ class SettingsDialog(QDialog):
         s = self.settings
         s.download_dir = self.dir_edit.text().strip() or s.download_dir
         s.max_parallel = self.parallel.value()
+        s.max_per_host = self.per_host.value()
         s.chunks = self.chunks.value()
         s.speed_limit_kib = self.limit.value()
         s.autostart = self.autostart.isChecked()

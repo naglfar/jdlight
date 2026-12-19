@@ -66,7 +66,11 @@ debrid service.
 
 - [ ] Tray icon, minimise to tray, notification when a package is finished.
 - [ ] Reorder packages/links, priorities, start/stop schedule.
-- [ ] Per-host settings (e.g. parallel downloads).
+- [x] Parallel downloads fair across hosts; limit per host = hoster limit and/or the setting
+      *Downloads per host* (direct links count per site).
+- [ ] Per-host overrides (own limit, chunks, speed limit for single hosts).
+- [ ] Downloads waiting for a captcha or a hoster wait time still use a slot (as in JD); maybe let
+      other hosts start meanwhile.
 - [ ] Optional captcha solving services (2Captcha, Anti-Captcha).
 - [ ] Plugin updates without a new build (see "Plugin updates without rebuilding").
 

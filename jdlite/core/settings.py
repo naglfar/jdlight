@@ -30,6 +30,8 @@ def _default_download_dir() -> str:
 class Settings:
     download_dir: str = ""
     max_parallel: int = 3
+    #: downloads from one host at the same time (0 = no own limit; a plugin's lower limit always applies)
+    max_per_host: int = 0
     chunks: int = 2
     speed_limit_kib: int = 0
     autostart: bool = True
