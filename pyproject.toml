@@ -1,7 +1,7 @@
 [project]
 name = "jdlite"
 version = "0.1.0"
-description = "Lightweight Qt download manager that runs ported JDownloader plugins"
+description = "Lightweight Qt download manager running JDownloader plugins ported to Python"
 readme = "README.md"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]

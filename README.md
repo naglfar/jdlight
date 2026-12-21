@@ -1,8 +1,9 @@
 # jdlite
 
-Lightweight download manager with a Qt GUI (PySide6). Hoster support comes from the
-[JDownloader](https://jdownloader.org/) plugins, ported to Python and running on a
-re-implemented JD plugin API.
+Lightweight Qt download manager running JDownloader plugins ported to Python
+
+The [JDownloader](https://jdownloader.org/) plugins run on a re-implemented JD plugin API,
+so ports stay close to the Java originals; the GUI is PySide6.
 
 ![Downloads](docs/downloads.png)
 
