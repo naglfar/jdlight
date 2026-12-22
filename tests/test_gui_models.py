@@ -85,6 +85,7 @@ def test_package_progress_counts_downloads_of_unknown_size(app, tmp_path):
     assert model.data(package) == 29  # 43 / 144
     for it in items[43:]:
         it.state = State.FINISHED
+    model.refresh()  # package columns are computed once per refresh
     assert model.data(package) == 100
     ctrl.shutdown()
 

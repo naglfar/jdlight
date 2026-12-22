@@ -62,6 +62,21 @@ class Group:
     children: List[Any] = field(default_factory=list)
 
 
+@dataclass
+class GroupSummary:
+    """Package columns of the download list, computed once per refresh."""
+
+    loaded: int
+    total: int
+    unknown: bool
+    speed: float
+    progress: int
+    remaining: Optional[int]
+    finished: int
+    failed: int
+    hosts: str
+
+
 class PackageTreeModel(QAbstractItemModel):
     """Two-level model: package rows (internalId 0) with link rows (internalId = package row + 1)."""
 
@@ -205,6 +220,7 @@ class DownloadTreeModel(PackageTreeModel):
         self._package_active: dict = {}
         self._last_active: dict = {}
         self._clock: Callable[[], float] = time.monotonic
+        self._summaries: dict = {}
 
     #: a package keeps showing "Downloading" this long after its last active download, so that
     #: many small files do not make it flicker between "Downloading" and "x/y finished"
@@ -233,6 +249,7 @@ class DownloadTreeModel(PackageTreeModel):
                         it.state in (State.QUEUED, State.RETRY) for it in group.children):
                     active = last  # the next file is about to start
             self._package_active[key] = active
+        self._summaries = {}  # filled on first use, until the next refresh
         return list(groups.values())
 
     def speed_of(self, item: DownloadItem) -> float:
@@ -251,91 +268,86 @@ class DownloadTreeModel(PackageTreeModel):
         loaded, total = self._loaded_total(item)
         return min(100, int(loaded * 100 / total)) if total > 0 else 0
 
-    def _group_totals(self, group: Group):
-        loaded = total = 0
-        unknown = False
-        for it in group.children:
+    def _summarize(self, group: Group) -> "GroupSummary":
+        """All package columns in one pass over the files (the view asks for every cell and role)."""
+        items: List[DownloadItem] = group.children
+        loaded = total = sized = finished = failed = 0
+        unknown_loaded: List[int] = []
+        open_known = open_unknown = 0  # bytes left of files with a known size, files without one
+        hosts = set()
+        for it in items:
+            hosts.add(it.link.host)
             done, size = self._loaded_total(it)
-            if size <= 0:
-                unknown = True
-            else:
+            state = it.state
+            if state == State.FINISHED:
+                finished += 1
+            elif state in (State.FAILED, State.OFFLINE):
+                failed += 1
+            if size > 0:
+                sized += 1
                 loaded, total = loaded + done, total + size
+            else:
+                unknown_loaded.append(done)
+            if state not in (State.FINISHED, State.FAILED, State.OFFLINE):
+                if size > 0:
+                    open_known += max(0, size - done)
+                else:
+                    open_unknown += 1
+        # files of unknown size count with the average known size: direct links only learn
+        # their size when they start, so a package of small images would otherwise show
+        # progress and ETA of the running files only
+        progress, remaining = 0, None
+        if sized:
+            average = total / sized
+            remaining = int(open_known + open_unknown * average)
+            all_total = total + average * len(unknown_loaded)
+            all_loaded = loaded + sum(min(done, average) for done in unknown_loaded)
+            progress = min(99, int(all_loaded * 100 / all_total)) if all_total > 0 else 0
+        if items and finished == len(items):
+            progress = 100
         # the package's own meter: steady while many small files run one after another
         speed = self._package_speeds.get(group.key, 0.0) if self._package_active.get(group.key) else 0.0
-        return loaded, total, unknown, speed
+        return GroupSummary(loaded, total, bool(unknown_loaded), speed, progress, remaining, finished, failed,
+                            ", ".join(sorted(hosts)))
 
-    def group_progress(self, group: Group) -> int:
-        """Package progress in percent; downloads of unknown size count with the average known size."""
-        items: List[DownloadItem] = group.children
-        if items and all(it.state == State.FINISHED for it in items):
-            return 100
-        known = [self._loaded_total(it) for it in items]
-        sized = [(done, size) for done, size in known if size > 0]
-        if not sized:
-            return 0
-        loaded = sum(done for done, _size in sized)
-        total = sum(size for _done, size in sized)
-        missing = len(items) - len(sized)
-        if missing:
-            avg = total / len(sized)
-            total += avg * missing
-            loaded += sum(min(done, avg) for done, size in known if size <= 0)
-        return min(99, int(loaded * 100 / total)) if total > 0 else 0
-
-    def _group_remaining(self, group: Group) -> Optional[int]:
-        """Bytes still to download; files of unknown size count with the average known size.
-
-        Direct links only learn their size when they start, so a package of small images
-        would otherwise show an ETA for the running files only. None if no size is known.
-        """
-        sizes = [size for _done, size in map(self._loaded_total, group.children) if size > 0]
-        if not sizes:
-            return None
-        average = sum(sizes) / len(sizes)
-        remaining = 0.0
-        for it in group.children:
-            if it.state in (State.FINISHED, State.FAILED, State.OFFLINE):
-                continue
-            done, size = self._loaded_total(it)
-            remaining += max(0.0, (size if size > 0 else average) - done)
-        return int(remaining)
+    def summary(self, group: Group) -> "GroupSummary":
+        summary = self._summaries.get(group.key)
+        if summary is None:
+            summary = self._summaries[group.key] = self._summarize(group)
+        return summary
 
     def group_data(self, group: Group, col: int, role: int) -> Any:
         if role not in (Qt.DisplayRole, SORT_ROLE, Qt.ToolTipRole, Qt.ForegroundRole):
             return None
-        loaded, total, unknown, speed = self._group_totals(group)
-        items: List[DownloadItem] = group.children
-        finished = sum(1 for it in items if it.state == State.FINISHED)
-        failed = sum(1 for it in items if it.state in (State.FAILED, State.OFFLINE))
+        sm = self.summary(group)
+        count = len(group.children)
         if role == Qt.ForegroundRole:
-            if col == 6 and finished == len(items):
+            if col == 6 and sm.finished == count:
                 return GREEN
-            if col == 6 and failed:
+            if col == 6 and sm.failed:
                 return RED
             return None
         if role == Qt.ToolTipRole:
             return group.name
-        progress = self.group_progress(group)
         if col == 0:
-            return f"{group.name}  ({len(items)})" if role == Qt.DisplayRole else group.name.lower()
+            return f"{group.name}  ({count})" if role == Qt.DisplayRole else group.name.lower()
         if col == 1:
-            return ", ".join(sorted({it.link.host for it in items}))
+            return sm.hosts
         if col == 2:
-            return _size_text(total, unknown) if role == Qt.DisplayRole else total
+            return _size_text(sm.total, sm.unknown) if role == Qt.DisplayRole else sm.total
         if col == 3:
-            return progress
+            return sm.progress
         if col == 4:
-            return format_speed(speed) if role == Qt.DisplayRole else speed
+            return format_speed(sm.speed) if role == Qt.DisplayRole else sm.speed
         if col == 5:
-            remaining = self._group_remaining(group)
-            return format_eta(remaining / speed) if speed > 0 and remaining is not None else ""
+            return format_eta(sm.remaining / sm.speed) if sm.speed > 0 and sm.remaining is not None else ""
         if col == 6:
             active = self._package_active.get(group.key, 0)
-            parts = [_("{finished}/{total} finished").format(finished=finished, total=len(items))]
+            parts = [_("{finished}/{total} finished").format(finished=sm.finished, total=count)]
             if active:
                 parts.insert(0, _("Downloading ({n})").format(n=active))
-            if failed:
-                parts.append(ngettext("{n} failed", "{n} failed", failed).format(n=failed))
+            if sm.failed:
+                parts.append(ngettext("{n} failed", "{n} failed", sm.failed).format(n=sm.failed))
             return ", ".join(parts)
         return None
 

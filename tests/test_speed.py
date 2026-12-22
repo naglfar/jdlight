@@ -111,11 +111,11 @@ def test_eta_estimates_files_of_unknown_size(tmp_path):
         ctrl.items.append(DownloadItem(link, package, state))
     model = DownloadTreeModel(ctrl)
     model.refresh()
-    assert model._group_remaining(model.groups[0]) == 2 * 400 * KIB  # two queued files of average size
+    assert model.summary(model.groups[0]).remaining == 2 * 400 * KIB  # two queued files of average size
     unknown = FilePackage("Unknown sizes")
     ctrl.items.append(DownloadItem(DownloadLink(None, "https://img.invalid/x.jpg"), unknown, State.QUEUED))
     model.refresh()
-    assert model._group_remaining(model.groups[1]) is None  # nothing known: no ETA instead of a wrong one
+    assert model.summary(model.groups[1]).remaining is None  # nothing known: no ETA instead of a wrong one
     ctrl.shutdown()
 
 
