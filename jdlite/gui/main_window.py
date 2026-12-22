@@ -241,7 +241,7 @@ class MainWindow(QMainWindow):
             counts[category_of(it.state)] += 1
         for category, item in self._category_items.items():
             item.setText(1, str(counts[category]))
-        total = sum(self.dl_model.speed_of(it) for it in items)
+        total = self.controller.total_speed() if counts[Category.ACTIVE] else 0.0
         active = counts[Category.ACTIVE]
         speed = format_speed(total) or "0 B/s"
         parts = ["\u2193 " + speed, _("limit {limit}").format(limit=_limit_text(self.settings.speed_limit_kib))]

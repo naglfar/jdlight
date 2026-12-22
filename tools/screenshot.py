@@ -28,7 +28,7 @@ from PySide6.QtCore import QTimer  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from jdlite.core.controller import DownloadController, DownloadItem, State  # noqa: E402
-from jdlite.core.downloader import TransferProgress  # noqa: E402
+from jdlite.core.downloader import SpeedMeter, TransferProgress  # noqa: E402
 from jdlite.core.linkgrabber import LinkGrabber  # noqa: E402
 from jdlite.core.settings import Settings  # noqa: E402
 from jdlite.gui import translations  # noqa: E402
@@ -39,6 +39,15 @@ from jdlite.plugins.registry import PluginRegistry  # noqa: E402
 from jdlite.runtime import DownloadLink, FilePackage  # noqa: E402
 
 KIB, MIB = 1024, 1024 * 1024
+
+
+class FixedMeter(SpeedMeter):
+    def __init__(self, speed: float):
+        super().__init__()
+        self._speed = speed
+
+    def speed(self) -> float:
+        return self._speed
 
 
 class DemoProgress(TransferProgress):
@@ -100,6 +109,11 @@ def main(output: str) -> None:
     for item in demo_items():
         controller.packages[item.package.id] = item.package
         controller.items.append(item)
+    speeds: dict = {}
+    for item in controller.items:
+        speeds[item.package.id] = speeds.get(item.package.id, 0.0) + (item.progress.speed() if item.progress else 0.0)
+    controller._package_meters = {pid: FixedMeter(speed) for pid, speed in speeds.items()}
+    controller.meter = FixedMeter(sum(speeds.values()))
     grabber = LinkGrabber(registry, auto_check=False)
     window = MainWindow(controller, grabber, settings, QtCaptchaSolver(), len(registry))
     window.resize(1100, 400)

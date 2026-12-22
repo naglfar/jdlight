@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import math
+import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, List, Optional, Sequence, Tuple
 
 from PySide6.QtCore import QAbstractItemModel, QModelIndex, Qt
 from PySide6.QtGui import QColor, QGuiApplication, QPalette
 
-from ..core.controller import DownloadController, DownloadItem, State
+from ..core.controller import ACTIVE_STATES, DownloadController, DownloadItem, State
 from ..core.linkgrabber import CheckState, CrawledLink, LinkGrabber
 from ..i18n import N_, _, ngettext
 from ..runtime.encoding import format_size
@@ -40,7 +42,7 @@ def check_count_text(state: CheckState, n: int) -> str:
 def format_eta(seconds: float) -> str:
     if seconds <= 0 or seconds > 30 * 86400:
         return ""
-    seconds = int(seconds)
+    seconds = math.ceil(seconds)  # "0:01" for the last second, never "0:00" while running
     h, rem = divmod(seconds, 3600)
     m, s = divmod(rem, 60)
     return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
@@ -198,16 +200,39 @@ class DownloadTreeModel(PackageTreeModel):
         super().__init__()
         self.controller = controller
         self._speeds: dict = {}
+        self._package_speeds: dict = {}
+        #: active downloads per package as shown, and when the package last had one (see ACTIVE_HOLD)
+        self._package_active: dict = {}
+        self._last_active: dict = {}
+        self._clock: Callable[[], float] = time.monotonic
+
+    #: a package keeps showing "Downloading" this long after its last active download, so that
+    #: many small files do not make it flicker between "Downloading" and "x/y finished"
+    ACTIVE_HOLD = 1.5
 
     def build_groups(self) -> List[Group]:
         self._speeds = {it.id: (it.progress.speed() if it.progress and it.state == State.DOWNLOADING else 0.0)
                         for it in self.controller.items}
         groups: dict = {}
+        self._package_speeds = {}
         for it in list(self.controller.items):
             group = groups.get(it.package.id)
             if group is None:
                 group = groups[it.package.id] = Group(it.package.id, it.package.name)
+                self._package_speeds[it.package.id] = self.controller.package_speed(it.package)
             group.children.append(it)
+        now = self._clock()
+        self._package_active = {}
+        for key, group in groups.items():
+            active = sum(1 for it in group.children if it.state in ACTIVE_STATES)
+            if active:
+                self._last_active[key] = (now, active)
+            else:
+                since, last = self._last_active.get(key, (0.0, 0))
+                if now - since < self.ACTIVE_HOLD and any(
+                        it.state in (State.QUEUED, State.RETRY) for it in group.children):
+                    active = last  # the next file is about to start
+            self._package_active[key] = active
         return list(groups.values())
 
     def speed_of(self, item: DownloadItem) -> float:
@@ -235,7 +260,8 @@ class DownloadTreeModel(PackageTreeModel):
                 unknown = True
             else:
                 loaded, total = loaded + done, total + size
-        speed = sum(self.speed_of(it) for it in group.children)
+        # the package's own meter: steady while many small files run one after another
+        speed = self._package_speeds.get(group.key, 0.0) if self._package_active.get(group.key) else 0.0
         return loaded, total, unknown, speed
 
     def group_progress(self, group: Group) -> int:
@@ -255,6 +281,24 @@ class DownloadTreeModel(PackageTreeModel):
             total += avg * missing
             loaded += sum(min(done, avg) for done, size in known if size <= 0)
         return min(99, int(loaded * 100 / total)) if total > 0 else 0
+
+    def _group_remaining(self, group: Group) -> Optional[int]:
+        """Bytes still to download; files of unknown size count with the average known size.
+
+        Direct links only learn their size when they start, so a package of small images
+        would otherwise show an ETA for the running files only. None if no size is known.
+        """
+        sizes = [size for _done, size in map(self._loaded_total, group.children) if size > 0]
+        if not sizes:
+            return None
+        average = sum(sizes) / len(sizes)
+        remaining = 0.0
+        for it in group.children:
+            if it.state in (State.FINISHED, State.FAILED, State.OFFLINE):
+                continue
+            done, size = self._loaded_total(it)
+            remaining += max(0.0, (size if size > 0 else average) - done)
+        return int(remaining)
 
     def group_data(self, group: Group, col: int, role: int) -> Any:
         if role not in (Qt.DisplayRole, SORT_ROLE, Qt.ToolTipRole, Qt.ForegroundRole):
@@ -283,9 +327,10 @@ class DownloadTreeModel(PackageTreeModel):
         if col == 4:
             return format_speed(speed) if role == Qt.DisplayRole else speed
         if col == 5:
-            return format_eta((total - loaded) / speed) if speed > 0 and total > 0 else ""
+            remaining = self._group_remaining(group)
+            return format_eta(remaining / speed) if speed > 0 and remaining is not None else ""
         if col == 6:
-            active = sum(1 for it in items if it.state == State.DOWNLOADING)
+            active = self._package_active.get(group.key, 0)
             parts = [_("{finished}/{total} finished").format(finished=finished, total=len(items))]
             if active:
                 parts.insert(0, _("Downloading ({n})").format(n=active))

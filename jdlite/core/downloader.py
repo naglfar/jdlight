@@ -15,6 +15,7 @@ import os
 import re
 import threading
 import time
+from collections import deque
 from dataclasses import asdict, dataclass
 from typing import Callable, Dict, List, Optional
 
@@ -172,27 +173,70 @@ class Chunk:
         return self.end >= 0 and self.remaining <= 0
 
 
+class SpeedMeter:
+    """Bytes/s over the last seconds, counted where the data arrives.
+
+    The bytes are summed in short buckets; a meter shared by several downloads (a package,
+    all downloads) keeps a steady speed while many small files run one after another.
+    """
+
+    WINDOW = 3.0
+    BUCKET = 0.25
+    #: shorter spans are stretched to this, so the first chunks do not show a huge speed
+    MIN_SPAN = 0.5
+
+    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._buckets: deque = deque()  # [bucket number, bytes]
+        self._start: Optional[float] = None
+
+    def add(self, n: int) -> None:
+        now = self._clock()
+        bucket = int(now / self.BUCKET)
+        with self._lock:
+            if self._start is None:
+                self._start = now
+            if self._buckets and self._buckets[-1][0] == bucket:
+                self._buckets[-1][1] += n
+            else:
+                self._buckets.append([bucket, n])
+            self._prune(now)
+
+    def _prune(self, now: float) -> None:
+        oldest = int((now - self.WINDOW) / self.BUCKET)
+        while self._buckets and self._buckets[0][0] < oldest:
+            self._buckets.popleft()
+
+    def speed(self) -> float:
+        now = self._clock()
+        with self._lock:
+            self._prune(now)
+            if self._start is None or not self._buckets:
+                return 0.0
+            span = min(self.WINDOW, max(now - self._start, self.MIN_SPAN))
+            return sum(b[1] for b in self._buckets) / span
+
+
 class TransferProgress:
-    def __init__(self) -> None:
+    """Bytes of one download; ``meters`` also count them (e.g. for its package and all downloads)."""
+
+    def __init__(self, *meters: SpeedMeter) -> None:
         self.total = -1
         self.loaded = 0
         self.lock = threading.Lock()
-        self._samples: List[tuple] = []
+        self.meter = SpeedMeter()
+        self._meters = (self.meter, *meters)
 
     def add(self, n: int) -> None:
         with self.lock:
             self.loaded += n
+        for meter in self._meters:
+            meter.add(n)
 
     def speed(self) -> float:
         """Bytes/s over the last ~3 seconds."""
-        now = time.monotonic()
-        with self.lock:
-            self._samples.append((now, self.loaded))
-            self._samples = [s for s in self._samples if now - s[0] <= 3.0]
-            if len(self._samples) < 2:
-                return 0.0
-            (t0, b0), (t1, b1) = self._samples[0], self._samples[-1]
-        return (b1 - b0) / (t1 - t0) if t1 > t0 else 0.0
+        return self.meter.speed()
 
 
 class HttpDownloader:

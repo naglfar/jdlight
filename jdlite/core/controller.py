@@ -20,7 +20,8 @@ from ..runtime.captcha import CaptchaSolver, NoCaptchaSolver
 from ..runtime.errors import AbortedException, LinkStatus, PluginException
 from ..runtime.link import DownloadLink, FilePackage
 from ..runtime.plugin import DownloadInterface, PluginEnvironment
-from .downloader import IF_EXISTS_SKIP, HttpDownloader, SpeedLimiter, TransferProgress, same_size, sanitize_filename
+from .downloader import IF_EXISTS_SKIP, HttpDownloader, SpeedLimiter, SpeedMeter, TransferProgress, same_size, \
+    sanitize_filename
 from .settings import Settings
 
 log = logging.getLogger(__name__)
@@ -151,6 +152,9 @@ class DownloadController:
         self._dupe_ids: Dict[int, str] = {}
         #: getMaxSimultanFreeDownloadNum per plugin class (asked once, not on every scheduler pass)
         self._plugin_limits: Dict[type, int] = {}
+        #: speed of all downloads and per package (steady across many short downloads)
+        self.meter = SpeedMeter()
+        self._package_meters: Dict[int, SpeedMeter] = {}
         self._scheduler = threading.Thread(target=self._schedule_loop, name="scheduler", daemon=True)
         self._scheduler.start()
 
@@ -342,6 +346,13 @@ class DownloadController:
                 t.start()
         self._changed()
 
+    def package_speed(self, package: FilePackage) -> float:
+        meter = self._package_meters.get(package.id)
+        return meter.speed() if meter is not None else 0.0
+
+    def total_speed(self) -> float:
+        return self.meter.speed()
+
     def _host_limit(self, plugin_cls) -> int:
         """Downloads per host at the same time (0 = no limit): the plugin's and the user's limit."""
         limit = self._plugin_limits.get(plugin_cls)
@@ -360,7 +371,9 @@ class DownloadController:
     def _run_item(self, it: DownloadItem, plugin_cls) -> None:
         abort = it.abort
         assert abort is not None
-        it.progress = TransferProgress()
+        with self.lock:
+            package_meter = self._package_meters.setdefault(it.package.id, SpeedMeter())
+        it.progress = TransferProgress(package_meter, self.meter)
 
         def on_wait(link: DownloadLink, remaining_ms: int, message: str) -> None:
             it.wait_remaining_ms = remaining_ms
