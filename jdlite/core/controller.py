@@ -6,6 +6,7 @@ import enum
 import json
 import logging
 import os
+import tempfile
 import threading
 import time
 from dataclasses import dataclass
@@ -132,6 +133,9 @@ def link_dupe_id(plugin_cls, link: DownloadLink) -> str:
 
 class DownloadController:
     MAX_ATTEMPTS = 5
+    #: changes are written at most this often (seconds); writing the whole list after every
+    #: finished file is too much with thousands of entries and many small downloads
+    SAVE_DELAY = 2.0
 
     def __init__(self, registry: PluginRegistry, settings: Settings,
                  captcha_solver: Optional[CaptchaSolver] = None, state_file: Optional[str] = None):
@@ -155,6 +159,9 @@ class DownloadController:
         #: speed of all downloads and per package (steady across many short downloads)
         self.meter = SpeedMeter()
         self._package_meters: Dict[int, SpeedMeter] = {}
+        #: one writer at a time; time of the first change not yet written (None: nothing to write)
+        self._save_lock = threading.Lock()
+        self._save_due: Optional[float] = None
         self._scheduler = threading.Thread(target=self._schedule_loop, name="scheduler", daemon=True)
         self._scheduler.start()
 
@@ -181,7 +188,7 @@ class DownloadController:
                 item = DownloadItem(link, package, State.QUEUED if autostart else State.STOPPED)
                 self.items.append(item)
                 new.append(item)
-        self.save()
+        self.request_save()
         self._changed()
         self._wake.set()
         return new
@@ -196,7 +203,7 @@ class DownloadController:
                 self._dupe_ids.pop(i, None)
             used = {it.package.id for it in self.items}
             self.packages = {k: v for k, v in self.packages.items() if k in used}
-        self.save()
+        self.request_save()
         self._changed()
 
     def find_duplicate(self, link: DownloadLink, plugin_cls=None) -> Optional[DownloadItem]:
@@ -296,6 +303,7 @@ class DownloadController:
                 self._schedule_once()
             except Exception:  # pragma: no cover
                 log.exception("scheduler error")
+            self._save_if_due()
 
     def _schedule_once(self) -> None:
         now = time.time()
@@ -440,7 +448,7 @@ class DownloadController:
             it.wait_remaining_ms = 0
             self._threads.pop(it.id, None)
             self._dupe_ids.pop(it.id, None)  # the link check may have changed the ID
-            self.save()
+            self.request_save()
             self._changed()
             self._wake.set()
 
@@ -486,7 +494,7 @@ class DownloadController:
                     if os.path.exists(old_part + ".json"):
                         os.replace(old_part + ".json", new_part + ".json")
             it.link.forced_name = new_name
-        self.save()
+        self.request_save()
         self._changed()
 
     def rename_package(self, package: FilePackage, new_name: str) -> None:
@@ -510,7 +518,7 @@ class DownloadController:
                 for it in items:
                     if it.file_path and it.file_path.startswith(old_dir + os.sep):
                         it.file_path = new_dir + it.file_path[len(old_dir):]
-        self.save()
+        self.request_save()
         self._changed()
 
     def target_dir(self, it: DownloadItem) -> str:
@@ -549,20 +557,47 @@ class DownloadController:
             it.state, it.message = State.FAILED, msg
 
     # ---- persistence -----------------------------------------------------
+    def request_save(self) -> None:
+        """Write the list soon (see SAVE_DELAY); the scheduler thread does the writing."""
+        with self.lock:
+            if self._save_due is None:
+                self._save_due = time.monotonic() + self.SAVE_DELAY
+
+    def _save_if_due(self) -> None:
+        due = self._save_due
+        if due is not None and time.monotonic() >= due:
+            try:
+                self.save()
+            except OSError:
+                log.exception("could not save the download list")
+
     def save(self) -> None:
+        """Write the list now (also writes changes requested with request_save)."""
         if not self.state_file:
             return
-        with self.lock:
-            data = {
-                "packages": [{"id": p.id, "name": p.name, "dir": p.download_directory, "base": p.base_directory}
-                             for p in self.packages.values()],
-                "items": [it.to_dict() for it in self.items],
-            }
-        os.makedirs(os.path.dirname(self.state_file), exist_ok=True)
-        tmp = self.state_file + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as fh:
-            json.dump(data, fh, indent=1)
-        os.replace(tmp, self.state_file)
+        with self._save_lock:
+            with self.lock:
+                self._save_due = None
+                data = {
+                    "packages": [{"id": p.id, "name": p.name, "dir": p.download_directory, "base": p.base_directory}
+                                 for p in self.packages.values()],
+                    "items": [it.to_dict() for it in self.items],
+                }
+            folder = os.path.dirname(self.state_file)
+            os.makedirs(folder, exist_ok=True)
+            # json.dumps uses the C encoder; json.dump streams through the much slower Python one
+            text = json.dumps(data, indent=1)
+            fd, tmp = tempfile.mkstemp(prefix=os.path.basename(self.state_file) + ".", suffix=".tmp", dir=folder)
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                    fh.write(text)
+                os.replace(tmp, self.state_file)
+            except BaseException:
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
+                raise
 
     def load(self) -> None:
         if not self.state_file or not os.path.exists(self.state_file):
