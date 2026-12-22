@@ -29,7 +29,7 @@ ICONS: Dict[str, Tuple[str, str]] = {
     "remove": ("edit-delete", _SVG_HEAD + '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'),
     "stop": ("media-playback-stop", _SVG_HEAD + '<rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor"/></svg>'),
     "remove_finished": ("edit-clear-history", _SVG_HEAD
-                        + '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg>'),
+                        + '<path d="M4 6h16M4 12h8M4 18h5"/><path d="M12.5 17l3 3 5.5-7"/></svg>'),
     "search": ("edit-find", _SVG_HEAD + '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>'),
     "menu": ("application-menu", _SVG_HEAD + '<path d="M4 6h16M4 12h16M4 18h16"/></svg>'),
     "settings": ("configure", _SVG_HEAD

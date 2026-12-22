@@ -264,3 +264,23 @@ def test_closing_the_window_does_not_change_toolbar_setting(window):
     w.hide()  # Qt hides the toolbar with the window -> must not be saved as "toolbar off"
     app.processEvents()
     assert Settings.load().show_toolbar is True
+
+
+def test_remove_finished_button(window):
+    from jdlite.core.controller import State
+    from jdlite.runtime import DownloadLink, FilePackage
+
+    make, _app = window
+    w = make()
+    assert w.act_remove_finished in w.toolbar.actions()
+    done, stopped = w.controller.add([DownloadLink(None, f"http://x/{i}.jpg") for i in range(2)],
+                                     FilePackage("Post"), autostart=False)
+    w._refresh()
+    assert not w.act_remove_finished.isEnabled()  # nothing to remove
+    done.state = State.FINISHED
+    w._refresh()
+    assert w.act_remove_finished.isEnabled()
+    w.act_remove_finished.trigger()
+    assert w.controller.items == [stopped]
+    w._refresh()
+    assert not w.act_remove_finished.isEnabled()

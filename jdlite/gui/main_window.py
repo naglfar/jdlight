@@ -136,7 +136,8 @@ class MainWindow(QMainWindow):
         self.addToolBar(tb)
         self.toolbar = tb
         for act, text in ((self.act_add, _("Add links")), (self.act_start, _("Start")),
-                          (self.act_pause, _("Pause")), (self.act_remove, _("Remove"))):
+                          (self.act_pause, _("Pause")), (self.act_remove, _("Remove")),
+                          (self.act_remove_finished, _("Remove finished"))):
             act.setIconText(text)  # short labels in the toolbar
             tb.addAction(act)
         spacer = QWidget()
@@ -241,6 +242,7 @@ class MainWindow(QMainWindow):
             counts[category_of(it.state)] += 1
         for category, item in self._category_items.items():
             item.setText(1, str(counts[category]))
+        self.act_remove_finished.setEnabled(counts[Category.FINISHED] > 0)
         total = self.controller.total_speed() if counts[Category.ACTIVE] else 0.0
         active = counts[Category.ACTIVE]
         speed = format_speed(total) or "0 B/s"
